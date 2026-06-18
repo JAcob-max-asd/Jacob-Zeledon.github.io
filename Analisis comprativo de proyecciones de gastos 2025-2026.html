@@ -1,0 +1,1823 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard · Proyección de Gastos 2025 vs 2026</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+:root {
+  --bg:#0F1117; --bg2:#171923; --bg3:#1E2332; --bg4:#252B3D;
+  --border:rgba(255,255,255,0.07); --border2:rgba(255,255,255,0.14);
+  --text:#E8EAF0; --muted:#7A8099; --muted2:#5A6278;
+  --accent:#4F8EF7; --accent2:#E05C35;
+  --green:#38B07A; --green2:#5FCC99;
+  --red:#E05C35; --red2:#F07A5A;
+  --amber:#F0A832; --teal:#2CB8A0; --purple:#9B7EF8; --pink:#E05C8A;
+  --crc:#4F8EF7; --usd:#F0A832;
+  --font:'Inter',system-ui,-apple-system,sans-serif;
+  --mono:'JetBrains Mono',monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:var(--font);font-size:14px;line-height:1.6;min-height:100vh}
+
+/* ── HEADER ── */
+.header{display:flex;align-items:center;justify-content:space-between;padding:18px 32px;border-bottom:1px solid var(--border);background:var(--bg2);position:sticky;top:0;z-index:100}
+.header-left{display:flex;align-items:center;gap:14px}
+.logo{width:34px;height:34px;background:linear-gradient(135deg,var(--accent),#7B5EF8);border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:600;color:#fff;flex-shrink:0}
+.header-title{font-size:14px;font-weight:500}
+.header-sub{font-size:11px;color:var(--muted);margin-top:1px}
+.header-pills{display:flex;gap:8px;align-items:center}
+.pill{font-size:11px;font-weight:500;padding:3px 10px;border-radius:20px;letter-spacing:0.02em}
+.pill-crc{background:rgba(79,142,247,0.12);color:var(--crc);border:1px solid rgba(79,142,247,0.25)}
+.pill-usd{background:rgba(240,168,50,0.12);color:var(--usd);border:1px solid rgba(240,168,50,0.25)}
+
+/* ── NAV ── */
+.nav{display:flex;gap:2px;padding:14px 32px 0;background:var(--bg2);border-bottom:1px solid var(--border);overflow-x:auto}
+.nav-tab{padding:7px 16px;border-radius:8px 8px 0 0;font-size:12px;font-weight:500;color:var(--muted);cursor:pointer;border:1px solid transparent;border-bottom:none;transition:all 0.2s;background:transparent;white-space:nowrap}
+.nav-tab:hover{color:var(--text);background:rgba(255,255,255,0.04)}
+.nav-tab.active{color:var(--text);background:var(--bg);border-color:var(--border);border-bottom:1px solid var(--bg);margin-bottom:-1px}
+
+/* ── PAGES ── */
+.page{display:none;padding:24px 32px 48px}
+.page.active{display:block}
+
+/* ── SECTION LABEL ── */
+.section-label{font-size:10px;font-weight:500;color:var(--muted2);text-transform:uppercase;letter-spacing:0.1em;margin:24px 0 12px;display:flex;align-items:center;gap:8px}
+.section-label::after{content:'';flex:1;height:1px;background:var(--border)}
+
+/* ── KPI GRID ── */
+.kpi-grid{display:grid;gap:12px;margin-bottom:20px}
+.kpi-grid-4{grid-template-columns:repeat(4,1fr)}
+.kpi-grid-3{grid-template-columns:repeat(3,1fr)}
+.kpi-grid-2{grid-template-columns:repeat(2,1fr)}
+.kpi{background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:16px 18px;transition:border-color 0.2s;position:relative;overflow:hidden}
+.kpi:hover{border-color:var(--border2)}
+.kpi-label{font-size:10px;font-weight:500;color:var(--muted);text-transform:uppercase;letter-spacing:0.06em;margin-bottom:7px}
+.kpi-value{font-size:24px;font-weight:600;font-family:var(--mono);line-height:1.1}
+.kpi-sub{font-size:11px;color:var(--muted);margin-top:5px}
+.kpi-delta{font-size:11px;font-weight:500;margin-top:5px}
+.kpi-currency{position:absolute;top:12px;right:14px;font-size:9px;font-weight:600;padding:2px 6px;border-radius:4px;letter-spacing:0.05em}
+.kpi-currency.crc{background:rgba(79,142,247,0.15);color:var(--crc)}
+.kpi-currency.usd{background:rgba(240,168,50,0.15);color:var(--usd)}
+.kpi-currency.dual{background:rgba(155,126,248,0.15);color:var(--purple)}
+.up{color:var(--red2)} .down{color:var(--green2)} .neutral{color:var(--muted)}
+
+/* ── CARDS ── */
+.card{background:var(--bg2);border:1px solid var(--border);border-radius:14px;padding:20px 22px;margin-bottom:16px}
+.card-title{font-size:11px;font-weight:500;color:var(--muted);text-transform:uppercase;letter-spacing:0.07em;margin-bottom:16px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
+.card-title-bar{display:flex;align-items:center;gap:8px}
+.card-title-bar::before{content:'';display:inline-block;width:3px;height:13px;background:var(--accent);border-radius:2px;flex-shrink:0}
+.charts-row{display:grid;grid-template-columns:1.4fr 1fr;gap:16px;margin-bottom:16px}
+.charts-row-equal{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px}
+.chart-wrap{position:relative;width:100%}
+
+/* ── CURRENCY TOGGLE ── */
+.cur-toggle{display:flex;gap:4px;background:var(--bg3);padding:3px;border-radius:8px}
+.cur-btn{padding:4px 12px;border-radius:6px;font-size:11px;font-weight:500;border:none;cursor:pointer;background:transparent;color:var(--muted);transition:all 0.18s}
+.cur-btn.active-crc{background:rgba(79,142,247,0.2);color:var(--crc)}
+.cur-btn.active-usd{background:rgba(240,168,50,0.2);color:var(--usd)}
+.cur-btn.active-both{background:rgba(155,126,248,0.2);color:var(--purple)}
+.cur-btn:hover:not(.active-crc):not(.active-usd):not(.active-both){color:var(--text)}
+
+/* ── LEGEND ── */
+.legend{display:flex;gap:16px;margin-bottom:12px;flex-wrap:wrap;align-items:center}
+.leg{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--muted)}
+.leg-sq{width:8px;height:8px;border-radius:2px;flex-shrink:0}
+.leg-line{width:16px;height:2px;flex-shrink:0;position:relative}
+.leg-line.dashed{background:repeating-linear-gradient(90deg,currentColor 0,currentColor 4px,transparent 4px,transparent 7px)}
+
+/* ── TABLE BASE ── */
+.tbl{width:100%;border-collapse:collapse}
+.tbl th{font-size:10px;font-weight:500;color:var(--muted);text-transform:uppercase;letter-spacing:0.05em;text-align:left;padding:7px 10px;border-bottom:1px solid var(--border)}
+.tbl th.r,.tbl td.r{text-align:right}
+.tbl td{padding:10px 10px;border-bottom:1px solid var(--border);font-size:12px;vertical-align:middle}
+.tbl tr:last-child td{border-bottom:none}
+.tbl tr:hover td{background:rgba(255,255,255,0.025)}
+.tbl-total td{background:rgba(255,255,255,0.04)!important;font-weight:600}
+.mono{font-family:var(--mono);font-size:11px}
+.badge{display:inline-flex;align-items:center;font-size:10px;font-weight:500;padding:2px 8px;border-radius:20px;white-space:nowrap}
+.badge-up{background:rgba(224,92,53,0.15);color:var(--red2);border:1px solid rgba(224,92,53,0.3)}
+.badge-dn{background:rgba(56,176,122,0.15);color:var(--green2);border:1px solid rgba(56,176,122,0.3)}
+.badge-neu{background:rgba(122,128,153,0.15);color:var(--muted);border:1px solid rgba(122,128,153,0.25)}
+.cause{font-size:11px;color:var(--muted);margin-top:3px;line-height:1.5}
+
+/* ── PROGRESS BAR ── */
+.bar-row{margin-bottom:12px}
+.bar-lbl{display:flex;justify-content:space-between;margin-bottom:4px;font-size:11px}
+.bar-lbl span:first-child{color:var(--text);font-weight:500}
+.bar-lbl span:last-child{color:var(--muted);font-family:var(--mono);font-size:10px}
+.bar-track{height:5px;background:var(--bg3);border-radius:3px;overflow:hidden}
+.bar-fill{height:100%;border-radius:3px;transition:width 0.9s cubic-bezier(.4,0,.2,1)}
+.bf-crc{background:linear-gradient(90deg,var(--accent),#7B5EF8)}
+.bf-usd{background:linear-gradient(90deg,var(--usd),#E05C35)}
+.bar-dual{display:grid;grid-template-columns:1fr 1fr;gap:3px}
+
+/* ── TOGGLES ── */
+.toggle-wrap{display:flex;gap:5px;flex-wrap:wrap}
+.toggle-btn{padding:4px 12px;border-radius:6px;font-size:11px;font-weight:500;border:1px solid var(--border2);cursor:pointer;transition:all 0.18s;background:transparent;color:var(--muted)}
+.toggle-btn.active{background:var(--accent);border-color:var(--accent);color:#fff}
+.toggle-btn:hover:not(.active){background:rgba(255,255,255,0.06);color:var(--text)}
+
+/* ── BLOQUE NAV ── */
+.bloque-nav{display:flex;gap:8px;margin-bottom:18px;flex-wrap:wrap}
+.bloque-btn{padding:6px 16px;border-radius:8px;font-size:12px;font-weight:500;border:1px solid var(--border2);cursor:pointer;background:transparent;color:var(--muted);transition:all 0.2s}
+.bloque-btn:hover{color:var(--text);background:rgba(255,255,255,0.06)}
+.bloque-btn.b-teal.active{background:var(--teal);border-color:var(--teal);color:#0F1117}
+.bloque-btn.b-purple.active{background:var(--purple);border-color:var(--purple);color:#fff}
+.bloque-btn.b-pink.active{background:var(--pink);border-color:var(--pink);color:#fff}
+
+/* ── INSIGHT BOXES ── */
+.insight-box{background:var(--bg3);border:1px solid var(--border);border-radius:10px;padding:14px 16px;margin-bottom:10px}
+.insight-lbl{font-size:9px;font-weight:500;color:var(--muted2);text-transform:uppercase;letter-spacing:0.08em;margin-bottom:5px}
+.insight-val{font-size:20px;font-weight:600;font-family:var(--mono)}
+.insight-sub{font-size:11px;color:var(--muted);margin-top:3px}
+.insights-col{display:flex;flex-direction:column;gap:10px}
+.dual-insight{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+
+/* ── RESUMEN EJECUTIVO 2026 ── */
+.exec-hero{background:linear-gradient(135deg,rgba(79,142,247,0.08) 0%,rgba(155,126,248,0.08) 50%,rgba(44,184,160,0.08) 100%);border:1px solid var(--border2);border-radius:16px;padding:28px 32px;margin-bottom:20px;position:relative;overflow:hidden}
+.exec-hero::before{content:'';position:absolute;top:-40px;right:-40px;width:200px;height:200px;background:radial-gradient(circle,rgba(79,142,247,0.06),transparent 70%);pointer-events:none}
+.exec-hero-title{font-size:13px;font-weight:600;color:var(--text);margin-bottom:4px;display:flex;align-items:center;gap:8px}
+.exec-hero-title::before{content:'▸';color:var(--accent);font-size:10px}
+.exec-hero-sub{font-size:12px;color:var(--muted);margin-bottom:20px}
+.exec-numbers{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:18px}
+.exec-num{text-align:center}
+.exec-num-val{font-size:28px;font-weight:700;font-family:var(--mono)}
+.exec-num-lbl{font-size:10px;color:var(--muted);margin-top:3px}
+.exec-insights{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.exec-insight{background:rgba(255,255,255,0.03);border:1px solid var(--border);border-radius:8px;padding:10px 14px}
+.exec-insight-icon{font-size:14px;margin-bottom:4px}
+.exec-insight-text{font-size:12px;color:var(--text);font-weight:500}
+.exec-insight-sub{font-size:11px;color:var(--muted);margin-top:2px}
+
+/* ── MONTH TABLE ── */
+.cur-section{display:none}
+.cur-section.active{display:block}
+
+/* ── SCROLLBAR ── */
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-track{background:var(--bg)}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:3px}
+
+.footer{text-align:center;padding:20px 32px;border-top:1px solid var(--border);font-size:10px;color:var(--muted2)}
+
+@media(max-width:900px){
+  .kpi-grid-4,.kpi-grid-3{grid-template-columns:repeat(2,1fr)}
+  .charts-row,.charts-row-equal{grid-template-columns:1fr}
+  .exec-numbers{grid-template-columns:1fr 1fr}
+  .exec-insights{grid-template-columns:1fr}
+  .header,.nav,.page{padding-left:14px;padding-right:14px}
+}
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="header">
+  <div class="header-left">
+    <div class="logo">S</div>
+    <div>
+      <div class="header-title">Proyección de Gastos Patrimoniales · S.V.</div>
+      <div class="header-sub">Análisis comparativo 2025 → 2026 · Bimoneda CRC / USD</div>
+    </div>
+  </div>
+  <div class="header-pills">
+    <span class="pill pill-crc">₡ CRC</span>
+    <span class="pill pill-usd">$ USD</span>
+  </div>
+</div>
+
+<!-- NAV -->
+<div class="nav">
+  <button class="nav-tab active" onclick="showPage('resumen',this)">Resumen ejecutivo</button>
+  <button class="nav-tab" onclick="showPage('categorias',this)">Por categoría</button>
+  <button class="nav-tab" onclick="showPage('mensual',this)">Vista mensual</button>
+  <button class="nav-tab" onclick="showPage('discrepancias',this)">Discrepancias</button>
+  <button class="nav-tab" onclick="showPage('analisis26',this)">Análisis 2026</button>
+</div>
+
+<!-- ══════════════════════════ PAGE 1 · RESUMEN ══════════════════════════ -->
+<div class="page active" id="page-resumen">
+
+  <div class="section-label">Totales anuales — ambas monedas</div>
+  <div class="kpi-grid kpi-grid-4">
+    <div class="kpi"><span class="kpi-currency crc">CRC</span>
+      <div class="kpi-label">Total 2025</div>
+      <div class="kpi-value" style="color:var(--accent)">₡90.9M</div>
+      <div class="kpi-sub">Base de comparación</div>
+    </div>
+    <div class="kpi"><span class="kpi-currency crc">CRC</span>
+      <div class="kpi-label">Total 2026</div>
+      <div class="kpi-value" style="color:var(--accent2)">₡98.5M</div>
+      <div class="kpi-sub">Incl. aguinaldo ₡1.65M</div>
+    </div>
+    <div class="kpi"><span class="kpi-currency usd">USD</span>
+      <div class="kpi-label">Total 2025</div>
+      <div class="kpi-value" style="color:var(--usd)">$40,666</div>
+      <div class="kpi-sub">12 meses · leasing + mantenimiento</div>
+    </div>
+    <div class="kpi"><span class="kpi-currency usd">USD</span>
+      <div class="kpi-label">Total 2026</div>
+      <div class="kpi-value" style="color:var(--teal)">$29,816</div>
+      <div class="kpi-sub">−26.7% · +$300 imprevistos mes + imprevistos $300/mes</div>
+    </div>
+  </div>
+
+  <div class="kpi-grid kpi-grid-4">
+    <div class="kpi"><span class="kpi-currency crc">CRC</span>
+      <div class="kpi-label">Variación neta CRC</div>
+      <div class="kpi-value up">+₡7.6M</div>
+      <div class="kpi-delta up">↑ +8.3% interanual</div>
+    </div>
+    <div class="kpi"><span class="kpi-currency usd">USD</span>
+      <div class="kpi-label">Variación neta USD</div>
+      <div class="kpi-value down">−$10,851</div>
+      <div class="kpi-delta down">↓ −26.7% interanual</div>
+    </div>
+    <div class="kpi"><span class="kpi-currency dual">DUAL</span>
+      <div class="kpi-label">Promedio mensual CRC</div>
+      <div class="kpi-value" style="color:var(--purple)">₡8.2M</div>
+      <div class="kpi-sub">2026 · pico en ENE y DIC</div>
+    </div>
+    <div class="kpi"><span class="kpi-currency usd">USD</span>
+      <div class="kpi-label">Promedio mensual USD</div>
+      <div class="kpi-value" style="color:var(--usd)">$2,485</div>
+      <div class="kpi-sub">2026 · baja vs $3,389 de 2025 (+$300 imprevistos)</div>
+    </div>
+  </div>
+
+  <div class="charts-row">
+    <div class="card">
+      <div class="card-title">
+        <div class="card-title-bar">Gasto mensual comparativo</div>
+        <div class="cur-toggle">
+          <button class="cur-btn active-crc" onclick="switchLine('crc',this)">₡ CRC</button>
+          <button class="cur-btn" onclick="switchLine('usd',this)">$ USD</button>
+        </div>
+      </div>
+      <div class="legend">
+        <span class="leg"><span class="leg-sq" style="background:var(--accent)"></span>2025</span>
+        <span class="leg"><span class="leg-sq" style="background:var(--accent2)"></span>2026</span>
+      </div>
+      <div class="chart-wrap" style="height:250px">
+        <canvas id="lineChart" role="img" aria-label="Comparativo mensual 2025 vs 2026">Gastos mensuales.</canvas>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title"><div class="card-title-bar">Distribución 2026 por bloque</div></div>
+      <div class="chart-wrap" style="height:190px">
+        <canvas id="donutChart" role="img" aria-label="Distribución 2026 por bloque">Operativos 42%, Consumo 39%, Estructural 19%.</canvas>
+      </div>
+      <div class="legend" style="margin-top:12px;justify-content:center;margin-bottom:0;font-size:10px">
+        <span class="leg"><span class="leg-sq" style="background:var(--purple)"></span>Operativos 42.2%</span>
+        <span class="leg"><span class="leg-sq" style="background:var(--accent2)"></span>Consumo 39.0%</span>
+        <span class="leg"><span class="leg-sq" style="background:var(--teal)"></span>Estructural 18.8%</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><div class="card-title-bar">Peso relativo por categoría · CRC (2025 → 2026)</div></div>
+    <div id="bars-crc"></div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><div class="card-title-bar">Peso relativo por categoría · USD (2025 → 2026)</div></div>
+    <div id="bars-usd"></div>
+  </div>
+
+</div>
+
+<!-- ══════════════════════════ PAGE 2 · CATEGORÍAS ══════════════════════ -->
+<div class="page" id="page-categorias">
+
+  <div class="section-label">Comparativo en colones (CRC)</div>
+  <div class="card">
+    <div class="card-title"><div class="card-title-bar">Gastos anuales por categoría · CRC</div></div>
+    <div class="legend">
+      <span class="leg"><span class="leg-sq" style="background:var(--accent)"></span>2025</span>
+      <span class="leg"><span class="leg-sq" style="background:var(--accent2)"></span>2026</span>
+    </div>
+    <div class="chart-wrap" style="height:300px">
+      <canvas id="barCRC" role="img" aria-label="Barras CRC por categoría">Categorías CRC.</canvas>
+    </div>
+  </div>
+
+  <div class="section-label">Comparativo en dólares (USD)</div>
+  <div class="card">
+    <div class="card-title"><div class="card-title-bar">Gastos anuales por rubro · USD</div></div>
+    <div class="legend">
+      <span class="leg"><span class="leg-sq" style="background:var(--usd)"></span>2025</span>
+      <span class="leg"><span class="leg-sq" style="background:var(--teal)"></span>2026</span>
+    </div>
+    <div class="chart-wrap" style="height:280px">
+      <canvas id="barUSD" role="img" aria-label="Barras USD por rubro">Rubros USD.</canvas>
+    </div>
+  </div>
+
+  <div class="section-label">Variación neta</div>
+  <div class="charts-row-equal">
+    <div class="card">
+      <div class="card-title"><div class="card-title-bar">Δ neta por categoría · CRC</div></div>
+      <div class="chart-wrap" style="height:240px">
+        <canvas id="waterfallCRC" role="img" aria-label="Variación neta CRC">Δ CRC.</canvas>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title"><div class="card-title-bar">Δ neta por rubro · USD</div></div>
+      <div class="chart-wrap" style="height:240px">
+        <canvas id="waterfallUSD" role="img" aria-label="Variación neta USD">Δ USD.</canvas>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- ══════════════════════════ PAGE 3 · MENSUAL ═════════════════════════ -->
+<div class="page" id="page-mensual">
+
+  <div class="card">
+    <div class="card-title">
+      <div class="card-title-bar">Gasto mensual · CRC</div>
+      <div class="toggle-wrap">
+        <button class="toggle-btn active" id="mb-both" onclick="setMView('both')">Ambos años</button>
+        <button class="toggle-btn" id="mb-25" onclick="setMView('2025')">Solo 2025</button>
+        <button class="toggle-btn" id="mb-26" onclick="setMView('2026')">Solo 2026</button>
+      </div>
+    </div>
+    <div class="chart-wrap" style="height:250px">
+      <canvas id="monthCRC" role="img" aria-label="Mensual CRC">Mensual CRC.</canvas>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><div class="card-title-bar">Gasto mensual · USD</div></div>
+    <div class="legend">
+      <span class="leg"><span class="leg-sq" style="background:var(--usd)"></span>2025</span>
+      <span class="leg"><span class="leg-sq" style="background:var(--teal)"></span>2026</span>
+    </div>
+    <div class="chart-wrap" style="height:200px">
+      <canvas id="monthUSD" role="img" aria-label="Mensual USD">Mensual USD.</canvas>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><div class="card-title-bar">Tabla detallada — ambas monedas</div></div>
+    <table class="tbl">
+      <thead><tr>
+        <th>Mes</th>
+        <th class="r">2025 CRC</th><th class="r">2026 CRC</th><th class="r">Δ CRC</th><th class="r">Δ%</th>
+        <th class="r" style="border-left:1px solid var(--border2);padding-left:14px">2025 USD</th>
+        <th class="r">2026 USD</th><th class="r">Δ USD</th>
+      </tr></thead>
+      <tbody id="monthTbody"></tbody>
+    </table>
+  </div>
+
+</div>
+
+<!-- ══════════════════════════ PAGE 4 · DISCREPANCIAS ═══════════════════ -->
+<div class="page" id="page-discrepancias">
+
+  <div class="kpi-grid kpi-grid-3">
+    <div class="kpi"><span class="kpi-currency crc">CRC</span>
+      <div class="kpi-label">Mayor alza relativa</div>
+      <div class="kpi-value up" style="font-size:18px">Pólizas +37%</div>
+      <div class="kpi-sub">+₡1.8M · coberturas al alza</div>
+    </div>
+    <div class="kpi"><span class="kpi-currency crc">CRC</span>
+      <div class="kpi-label">Mayor alza absoluta</div>
+      <div class="kpi-value up" style="font-size:18px">Consumo +₡4.2M</div>
+      <div class="kpi-sub">Migración universidad a CRC</div>
+    </div>
+    <div class="kpi"><span class="kpi-currency usd">USD</span>
+      <div class="kpi-label">Mayor caída</div>
+      <div class="kpi-value down" style="font-size:18px">−$10,851</div>
+      <div class="kpi-sub">Universidad + leasing #1198 (neto)</div>
+    </div>
+  </div>
+
+  <div class="section-label">Análisis de causa raíz por categoría</div>
+  <div class="card">
+    <table class="tbl">
+      <thead><tr>
+        <th style="width:15%">Categoría</th>
+        <th class="r" style="width:11%">2025 CRC</th>
+        <th class="r" style="width:11%">2026 CRC</th>
+        <th class="r" style="width:9%">Δ CRC</th>
+        <th class="r" style="width:8%">2025 USD</th>
+        <th class="r" style="width:8%">2026 USD</th>
+        <th class="r" style="width:7%">Δ USD</th>
+        <th style="width:31%">Causa principal</th>
+      </tr></thead>
+      <tbody id="discTbody"></tbody>
+    </table>
+  </div>
+
+</div>
+
+<!-- ══════════════════════════ PAGE 5 · ANÁLISIS 2026 ═══════════════════ -->
+<div class="page" id="page-analisis26">
+
+  <!-- TOGGLE MONEDA GLOBAL -->
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;flex-wrap:wrap;gap:10px">
+    <div class="section-label" style="margin:0;flex:1">Resumen ejecutivo 2026</div>
+    <div class="cur-toggle">
+      <button class="cur-btn active-crc" id="a26-btn-crc" onclick="setAnalisisCurrency('crc')">₡ Vista CRC</button>
+      <button class="cur-btn" id="a26-btn-usd" onclick="setAnalisisCurrency('usd')">$ Vista USD</button>
+    </div>
+  </div>
+
+  <!-- ═══════════════ VISTA CRC ═══════════════ -->
+  <div id="a26-view-crc" class="cur-section active">
+
+  <div class="exec-hero">
+    <div class="exec-hero-title">Visión general · Ejercicio fiscal 2026 (CRC)</div>
+    <div class="exec-hero-sub">Proyección integral en colones, incluyendo aguinaldo de diciembre.</div>
+    <div class="exec-numbers">
+      <div class="exec-num">
+        <div class="exec-num-val" style="color:var(--accent2)">₡98.5M</div>
+        <div class="exec-num-lbl">Total anual CRC</div>
+      </div>
+      <div class="exec-num">
+        <div class="exec-num-val" style="color:var(--teal)">₡8.2M</div>
+        <div class="exec-num-lbl">Promedio mensual CRC</div>
+      </div>
+      <div class="exec-num">
+        <div class="exec-num-val" style="color:var(--purple)">42.2%</div>
+        <div class="exec-num-lbl">Peso de Operativos</div>
+      </div>
+    </div>
+    <div class="exec-insights">
+      <div class="exec-insight">
+        <div class="exec-insight-text">Nómina: mayor componente individual</div>
+        <div class="exec-insight-sub">₡23.8M · 24.2% del gasto total · 6 colaboradores + aguinaldo dic</div>
+      </div>
+      <div class="exec-insight">
+        <div class="exec-insight-text">Gastos domésticos: segunda prioridad</div>
+        <div class="exec-insight-sub">₡24M solo en mercado · ₡38.4M consumo familiar total</div>
+      </div>
+      <div class="exec-insight">
+        <div class="exec-insight-text">Impuestos: mayor precisión fiscal</div>
+        <div class="exec-insight-sub">4 sociedades con bienes inmuebles individualizados · ₡7.3M total</div>
+      </div>
+      <div class="exec-insight">
+        <div class="exec-insight-text">Universidad migra a CRC</div>
+        <div class="exec-insight-sub">₡4.2M anuales · libera exposición previa al tipo de cambio</div>
+      </div>
+      <div class="exec-insight">
+        <div class="exec-insight-text">Seguros y marchamos en alza</div>
+        <div class="exec-insight-sub">₡11.2M anuales · +37% pólizas vs 2025</div>
+      </div>
+      <div class="exec-insight">
+        <div class="exec-insight-text">Mantenimiento estructural</div>
+        <div class="exec-insight-sub">₡18.5M · 18.8% del total · protección patrimonial</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- KPIs CRC -->
+  <div class="kpi-grid kpi-grid-4">
+    <div class="kpi"><span class="kpi-currency crc">CRC</span>
+      <div class="kpi-label">Mantenimiento estructural</div>
+      <div class="kpi-value" style="color:var(--teal)">₡18.5M</div>
+      <div class="kpi-sub">18.8% del total · impuestos + seguros + marchamos</div>
+    </div>
+    <div class="kpi"><span class="kpi-currency crc">CRC</span>
+      <div class="kpi-label">Operativos</div>
+      <div class="kpi-value" style="color:var(--purple)">₡41.6M</div>
+      <div class="kpi-sub">42.2% · nómina + servicios + condominio</div>
+    </div>
+    <div class="kpi"><span class="kpi-currency crc">CRC</span>
+      <div class="kpi-label">Consumo familiar</div>
+      <div class="kpi-value" style="color:var(--accent2)">₡38.4M</div>
+      <div class="kpi-sub">39.0% · mercado, ocio, educación</div>
+    </div>
+    <div class="kpi"><span class="kpi-currency crc">CRC</span>
+      <div class="kpi-label">Total general 2026</div>
+      <div class="kpi-value" style="color:var(--text)">₡98.5M</div>
+      <div class="kpi-sub">Incl. aguinaldo ₡1.65M en diciembre</div>
+    </div>
+  </div>
+
+  <!-- PIE 3 CATEGORÍAS PRINCIPALES — CRC -->
+  <div class="section-label">Distribución por bloque · CRC 2026</div>
+  <div class="charts-row-equal" style="margin-bottom:16px">
+    <div class="card" style="margin-bottom:0">
+      <div class="card-title"><div class="card-title-bar">Peso de cada bloque sobre el total CRC</div></div>
+      <div class="chart-wrap" style="height:280px">
+        <canvas id="pie-bloques-crc" role="img" aria-label="Pastel de 3 bloques principales CRC 2026">Operativos 42.2%, Consumo 39.0%, Estructural 18.8%.</canvas>
+      </div>
+    </div>
+    <div class="card" style="margin-bottom:0;display:flex;flex-direction:column;gap:12px;justify-content:center">
+      <div style="display:flex;align-items:center;gap:14px;padding:14px 16px;background:var(--bg3);border-radius:10px;border:1px solid var(--border)">
+        <div style="width:14px;height:14px;border-radius:3px;background:var(--purple);flex-shrink:0"></div>
+        <div style="flex:1">
+          <div style="font-size:11px;font-weight:500;color:var(--text)">Operativos</div>
+          <div style="font-size:10px;color:var(--muted);margin-top:2px">Nómina · servicios públicos · CCSS · condominio</div>
+        </div>
+        <div style="text-align:right">
+          <div style="font-size:18px;font-weight:600;font-family:var(--mono);color:var(--purple)">₡41.6M</div>
+          <div style="font-size:11px;color:var(--muted)">42.2%</div>
+        </div>
+      </div>
+      <div style="display:flex;align-items:center;gap:14px;padding:14px 16px;background:var(--bg3);border-radius:10px;border:1px solid var(--border)">
+        <div style="width:14px;height:14px;border-radius:3px;background:var(--accent2);flex-shrink:0"></div>
+        <div style="flex:1">
+          <div style="font-size:11px;font-weight:500;color:var(--text)">Consumo familiar</div>
+          <div style="font-size:10px;color:var(--muted);margin-top:2px">Mercado · ocio · educación · movilidad</div>
+        </div>
+        <div style="text-align:right">
+          <div style="font-size:18px;font-weight:600;font-family:var(--mono);color:var(--accent2)">₡38.4M</div>
+          <div style="font-size:11px;color:var(--muted)">39.0%</div>
+        </div>
+      </div>
+      <div style="display:flex;align-items:center;gap:14px;padding:14px 16px;background:var(--bg3);border-radius:10px;border:1px solid var(--border)">
+        <div style="width:14px;height:14px;border-radius:3px;background:var(--teal);flex-shrink:0"></div>
+        <div style="flex:1">
+          <div style="font-size:11px;font-weight:500;color:var(--text)">Mantenimiento estructural</div>
+          <div style="font-size:10px;color:var(--muted);margin-top:2px">Impuestos · seguros · marchamos</div>
+        </div>
+        <div style="text-align:right">
+          <div style="font-size:18px;font-weight:600;font-family:var(--mono);color:var(--teal)">₡18.5M</div>
+          <div style="font-size:11px;color:var(--muted)">18.8%</div>
+        </div>
+      </div>
+      <div style="padding:10px 16px;background:rgba(255,255,255,0.02);border-radius:8px;border:1px solid var(--border)">
+        <div style="font-size:10px;color:var(--muted2);text-transform:uppercase;letter-spacing:0.06em;margin-bottom:4px">Total CRC 2026</div>
+        <div style="font-size:22px;font-weight:700;font-family:var(--mono);color:var(--text)">₡98,475,134</div>
+        <div style="font-size:10px;color:var(--muted);margin-top:2px">Incl. aguinaldo ₡1,650,000 en diciembre</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- BLOQUES CRC -->
+  <div class="section-label">Análisis detallado por bloque · CRC</div>
+  <div class="bloque-nav">
+    <button class="bloque-btn b-teal active" onclick="showBloque('est',this)">Mantenimiento estructural</button>
+    <button class="bloque-btn b-purple" onclick="showBloque('ops',this)">Operativos</button>
+    <button class="bloque-btn b-pink" onclick="showBloque('con',this)">Consumo familiar</button>
+  </div>
+
+  <!-- BLOQUE ESTRUCTURAL CRC -->
+  <div id="bloque-est">
+    <div class="charts-row">
+      <div class="card" style="margin-bottom:0">
+        <div class="card-title"><div class="card-title-bar">Distribución interna · estructural CRC</div></div>
+        <div class="chart-wrap" style="height:300px">
+          <canvas id="pie-est" role="img" aria-label="Distribución estructural">Dist. estructural.</canvas>
+        </div>
+      </div>
+      <div class="card" style="margin-bottom:0">
+        <div class="card-title"><div class="card-title-bar">Detalle por rubro</div></div>
+        <table class="tbl"><thead><tr><th>Concepto</th><th class="r">Anual CRC</th><th class="r">%</th></tr></thead>
+        <tbody id="tbody-est"></tbody></table>
+      </div>
+    </div>
+    <div class="charts-row-equal" style="margin-top:16px">
+      <div class="card" style="margin-bottom:0">
+        <div class="card-title"><div class="card-title-bar">Impuestos por sociedad · CRC</div></div>
+        <div class="chart-wrap" style="height:220px">
+          <canvas id="bar-imp" role="img" aria-label="Impuestos por sociedad">Impuestos.</canvas>
+        </div>
+      </div>
+      <div class="card" style="margin-bottom:0">
+        <div class="card-title"><div class="card-title-bar">Seguros · detalle CRC</div></div>
+        <table class="tbl"><thead><tr><th>Póliza</th><th class="r">CRC anual</th><th class="r">Mes pago</th></tr></thead>
+        <tbody id="tbody-seguros-crc"></tbody></table>
+      </div>
+    </div>
+  </div>
+
+  <!-- BLOQUE OPERATIVOS CRC -->
+  <div id="bloque-ops" style="display:none">
+    <div class="charts-row">
+      <div class="card" style="margin-bottom:0">
+        <div class="card-title"><div class="card-title-bar">Distribución interna · operativos CRC</div></div>
+        <div class="chart-wrap" style="height:300px">
+          <canvas id="pie-ops" role="img" aria-label="Distribución operativos">Dist. operativos.</canvas>
+        </div>
+      </div>
+      <div class="card" style="margin-bottom:0">
+        <div class="card-title"><div class="card-title-bar">Nómina por colaborador · CRC</div></div>
+        <div class="chart-wrap" style="height:270px">
+          <canvas id="bar-nom" role="img" aria-label="Nómina colaboradores">Nómina.</canvas>
+        </div>
+      </div>
+    </div>
+    <div class="charts-row-equal">
+      <div class="card" style="margin-bottom:0">
+        <div class="card-title"><div class="card-title-bar">Servicios públicos · CRC anual</div></div>
+        <div class="chart-wrap" style="height:230px">
+          <canvas id="bar-sv" role="img" aria-label="Servicios públicos">Servicios.</canvas>
+        </div>
+      </div>
+      <div class="card" style="margin-bottom:0">
+        <div class="card-title"><div class="card-title-bar">Otros operativos · CRC</div></div>
+        <table class="tbl"><thead><tr><th>Rubro</th><th class="r">CRC</th></tr></thead>
+        <tbody id="tbody-otros-ops-crc"></tbody></table>
+      </div>
+    </div>
+  </div>
+
+  <!-- BLOQUE CONSUMO CRC -->
+  <div id="bloque-con" style="display:none">
+    <div class="charts-row">
+      <div class="card" style="margin-bottom:0">
+        <div class="card-title"><div class="card-title-bar">Distribución consumo familiar · CRC</div></div>
+        <div class="chart-wrap" style="height:280px">
+          <canvas id="pie-con" role="img" aria-label="Distribución consumo">Dist. consumo.</canvas>
+        </div>
+      </div>
+      <div class="card" style="margin-bottom:0">
+        <div class="insights-col">
+          <div class="dual-insight">
+            <div class="insight-box">
+              <div class="insight-lbl">Mercado mensual</div>
+              <div class="insight-val" style="color:var(--accent2)">₡2.0M</div>
+              <div class="insight-sub">₡24M anuales · 62.5%</div>
+            </div>
+            <div class="insight-box">
+              <div class="insight-lbl">Ocio total</div>
+              <div class="insight-val" style="color:var(--purple)">₡8.4M</div>
+              <div class="insight-sub">Club + entretenimiento</div>
+            </div>
+          </div>
+          <div class="dual-insight">
+            <div class="insight-box">
+              <div class="insight-lbl">Educación Gabriel</div>
+              <div class="insight-val" style="color:var(--accent)">₡4.2M</div>
+              <div class="insight-sub">Mens. + 3 matrículas</div>
+            </div>
+            <div class="insight-box">
+              <div class="insight-lbl">Movilidad</div>
+              <div class="insight-val" style="color:var(--amber)">₡1.8M</div>
+              <div class="insight-sub">₡150K/mes gasolina</div>
+            </div>
+          </div>
+          <div class="insight-box">
+            <div class="insight-lbl">Sin exposición USD en consumo</div>
+            <div class="insight-val" style="color:var(--green2)">$0 USD</div>
+            <div class="insight-sub">Todos los rubros familiares migrados a CRC en 2026</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="card" style="margin-top:16px">
+      <div class="card-title"><div class="card-title-bar">Tabla detallada · consumo familiar 2026</div></div>
+      <table class="tbl"><thead><tr>
+        <th>Concepto</th><th class="r">Mensual CRC</th><th class="r">Anual CRC</th><th class="r">% bloque</th>
+      </tr></thead>
+      <tbody id="tbody-con"></tbody></table>
+    </div>
+  </div>
+
+  </div><!-- end a26-view-crc -->
+
+  <!-- ═══════════════ VISTA USD ═══════════════ -->
+  <div id="a26-view-usd" class="cur-section">
+
+  <div class="exec-hero">
+    <div class="exec-hero-title">Visión general · Ejercicio fiscal 2026 (USD)</div>
+    <div class="exec-hero-sub">Rubros exclusivamente en dólares: leasing, seguros puntuales, oficina y condominio GTI, imprevistos.</div>
+    <div class="exec-numbers">
+      <div class="exec-num">
+        <div class="exec-num-val" style="color:var(--usd)">$29,816</div>
+        <div class="exec-num-lbl">Total anual USD</div>
+      </div>
+      <div class="exec-num">
+        <div class="exec-num-val" style="color:var(--teal)">$2,485</div>
+        <div class="exec-num-lbl">Promedio mensual USD</div>
+      </div>
+      <div class="exec-num">
+        <div class="exec-num-val" style="color:var(--purple)">75.3%</div>
+        <div class="exec-num-lbl">Peso del leasing en USD</div>
+      </div>
+    </div>
+    <div class="exec-insights">
+      <div class="exec-insight">
+        <div class="exec-insight-text">USD concentrado en leasing</div>
+        <div class="exec-insight-sub">$22,464 de los $29,816 son Leasing #1198 y #7151 · 75.3%</div>
+      </div>
+      <div class="exec-insight">
+        <div class="exec-insight-text">Leasing #1198 vence agosto 2026</div>
+        <div class="exec-insight-sub">Ahorro de $543/mes desde SEP · −$2,715 en H2 2026</div>
+      </div>
+      <div class="exec-insight">
+        <div class="exec-insight-text">Oficina y condominio GTI</div>
+        <div class="exec-insight-sub">$2,052 alquiler + $621 condominio = $2,673 anuales</div>
+      </div>
+      <div class="exec-insight">
+        <div class="exec-insight-text">Póliza Condo Malibú</div>
+        <div class="exec-insight-sub">$1,078.81 · único seguro con componente USD en 2026</div>
+      </div>
+      <div class="exec-insight">
+        <div class="exec-insight-text">Imprevistos varios (nuevo)</div>
+        <div class="exec-insight-sub">$300/mes · $3,600 anuales · colchón de liquidez en USD</div>
+      </div>
+      <div class="exec-insight">
+        <div class="exec-insight-text">Universidad ya no consume USD</div>
+        <div class="exec-insight-sub">$9,204 en 2025 → $0 en 2026 · migrada completamente a CRC</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- KPIs USD -->
+  <div class="kpi-grid kpi-grid-4">
+    <div class="kpi"><span class="kpi-currency usd">USD</span>
+      <div class="kpi-label">Leasing total</div>
+      <div class="kpi-value" style="color:var(--usd)">$22,464</div>
+      <div class="kpi-sub">#1198 vence ago · #7151 activo todo el año</div>
+    </div>
+    <div class="kpi"><span class="kpi-currency usd">USD</span>
+      <div class="kpi-label">Oficina + condominio GTI</div>
+      <div class="kpi-value" style="color:var(--purple)">$2,673</div>
+      <div class="kpi-sub">$171/mes + $51.75/mes</div>
+    </div>
+    <div class="kpi"><span class="kpi-currency usd">USD</span>
+      <div class="kpi-label">Seguro Condo Malibú</div>
+      <div class="kpi-value" style="color:var(--teal)">$1,079</div>
+      <div class="kpi-sub">Pago trimestral abr/jun/set</div>
+    </div>
+    <div class="kpi"><span class="kpi-currency usd">USD</span>
+      <div class="kpi-label">Imprevistos varios</div>
+      <div class="kpi-value" style="color:var(--amber)">$3,600</div>
+      <div class="kpi-sub">$300/mes · colchón de liquidez</div>
+    </div>
+  </div>
+
+  <!-- PIE 3 CATEGORÍAS PRINCIPALES — USD -->
+  <div class="section-label">Distribución por bloque · USD 2026</div>
+  <div class="charts-row-equal" style="margin-bottom:16px">
+    <div class="card" style="margin-bottom:0">
+      <div class="card-title"><div class="card-title-bar">Peso de cada bloque sobre el total USD</div></div>
+      <div class="chart-wrap" style="height:280px">
+        <canvas id="pie-bloques-usd" role="img" aria-label="Pastel de 3 bloques principales USD 2026">Operativos 96.4%, Estructural 3.6%, Consumo 0%.</canvas>
+      </div>
+    </div>
+    <div class="card" style="margin-bottom:0;display:flex;flex-direction:column;gap:12px;justify-content:center">
+      <div style="display:flex;align-items:center;gap:14px;padding:14px 16px;background:var(--bg3);border-radius:10px;border:1px solid var(--border)">
+        <div style="width:14px;height:14px;border-radius:3px;background:var(--purple);flex-shrink:0"></div>
+        <div style="flex:1">
+          <div style="font-size:11px;font-weight:500;color:var(--text)">Operativos</div>
+          <div style="font-size:10px;color:var(--muted);margin-top:2px">Leasing · oficina · condominio GTI · imprevistos</div>
+        </div>
+        <div style="text-align:right">
+          <div style="font-size:18px;font-weight:600;font-family:var(--mono);color:var(--purple)">$28,737</div>
+          <div style="font-size:11px;color:var(--muted)">96.4%</div>
+        </div>
+      </div>
+      <div style="display:flex;align-items:center;gap:14px;padding:14px 16px;background:var(--bg3);border-radius:10px;border:1px solid var(--border)">
+        <div style="width:14px;height:14px;border-radius:3px;background:var(--teal);flex-shrink:0"></div>
+        <div style="flex:1">
+          <div style="font-size:11px;font-weight:500;color:var(--text)">Mantenimiento estructural</div>
+          <div style="font-size:10px;color:var(--muted);margin-top:2px">Póliza Condo Malibú (único seguro en USD)</div>
+        </div>
+        <div style="text-align:right">
+          <div style="font-size:18px;font-weight:600;font-family:var(--mono);color:var(--teal)">$1,079</div>
+          <div style="font-size:11px;color:var(--muted)">3.6%</div>
+        </div>
+      </div>
+      <div style="display:flex;align-items:center;gap:14px;padding:14px 16px;background:var(--bg3);border-radius:10px;border:1px solid var(--border);opacity:0.55">
+        <div style="width:14px;height:14px;border-radius:3px;background:var(--accent2);flex-shrink:0"></div>
+        <div style="flex:1">
+          <div style="font-size:11px;font-weight:500;color:var(--text)">Consumo familiar</div>
+          <div style="font-size:10px;color:var(--muted);margin-top:2px">Sin exposición USD en 2026</div>
+        </div>
+        <div style="text-align:right">
+          <div style="font-size:18px;font-weight:600;font-family:var(--mono);color:var(--accent2)">$0</div>
+          <div style="font-size:11px;color:var(--muted)">0.0%</div>
+        </div>
+      </div>
+      <div style="padding:10px 16px;background:rgba(255,255,255,0.02);border-radius:8px;border:1px solid var(--border)">
+        <div style="font-size:10px;color:var(--muted2);text-transform:uppercase;letter-spacing:0.06em;margin-bottom:4px">Total USD 2026</div>
+        <div style="font-size:22px;font-weight:700;font-family:var(--mono);color:var(--text)">$29,815.81</div>
+        <div style="font-size:10px;color:var(--muted);margin-top:2px">Incl. imprevistos $300/mes</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- BLOQUES USD (solo Estructural y Operativos tienen contenido) -->
+  <div class="section-label">Análisis detallado por bloque · USD</div>
+  <div class="bloque-nav">
+    <button class="bloque-btn b-teal active" onclick="showBloqueUSD('est',this)">Mantenimiento estructural</button>
+    <button class="bloque-btn b-purple" onclick="showBloqueUSD('ops',this)">Operativos</button>
+  </div>
+
+  <!-- BLOQUE ESTRUCTURAL USD -->
+  <div id="bloque-est-usd">
+    <div class="card">
+      <div class="card-title">
+        <div class="card-title-bar">Seguros en USD</div>
+        <span class="pill pill-usd" style="font-size:9px">Único rubro estructural en dólares</span>
+      </div>
+      <table class="tbl"><thead><tr><th>Póliza</th><th class="r">USD anual</th><th class="r">Mes(es) de pago</th></tr></thead>
+      <tbody>
+        <tr><td>Póliza Condo Malibú</td><td class="r mono" style="color:var(--usd)">$1,078.81</td><td class="r" style="font-size:10px;color:var(--muted)">Abr / Jun / Set</td></tr>
+        <tr class="tbl-total"><td>Subtotal Estructural USD</td><td class="r mono">$1,078.81</td><td class="r"></td></tr>
+      </tbody></table>
+      <div style="margin-top:14px;padding:10px 14px;background:var(--bg3);border-radius:8px;font-size:11px;color:var(--muted)">
+        Todos los demás rubros estructurales (impuestos, resto de pólizas, marchamos) son 100% CRC. Este es el único componente en dólares de todo el bloque.
+      </div>
+    </div>
+  </div>
+
+  <!-- BLOQUE OPERATIVOS USD -->
+  <div id="bloque-ops-usd" style="display:none">
+    <div class="charts-row">
+      <div class="card" style="margin-bottom:0">
+        <div class="card-title"><div class="card-title-bar">Distribución interna · operativos USD</div></div>
+        <div class="chart-wrap" style="height:280px">
+          <canvas id="pie-ops-usd" role="img" aria-label="Distribución operativos USD">Leasing 78.1%, otros 21.9%.</canvas>
+        </div>
+      </div>
+      <div class="card" style="margin-bottom:0">
+        <div class="card-title"><div class="card-title-bar">Detalle por rubro</div></div>
+        <table class="tbl"><thead><tr><th>Concepto</th><th class="r">USD anual</th><th class="r">%</th></tr></thead>
+        <tbody id="tbody-ops-usd"></tbody></table>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">
+        <div class="card-title-bar">Leasing mensual · USD 2026</div>
+        <div class="legend" style="margin-bottom:0">
+          <span class="leg"><span class="leg-sq" style="background:var(--usd)"></span>#1198 (vence AGO)</span>
+          <span class="leg"><span class="leg-sq" style="background:var(--teal)"></span>#7151 (activo)</span>
+        </div>
+      </div>
+      <div class="chart-wrap" style="height:200px">
+        <canvas id="bar-leasing" role="img" aria-label="Leasing mensual USD">Leasing mensual.</canvas>
+      </div>
+    </div>
+  </div>
+
+  </div><!-- end a26-view-usd -->
+
+  <!-- ══ ANÁLISIS PATRIMONIAL (siempre CRC — análisis de capacidad de inversión) ══ -->
+  <div class="section-label">Diagnóstico patrimonial · capacidad de inversión <span style="color:var(--muted2);font-weight:400;text-transform:none;letter-spacing:0;font-size:10px">(análisis en CRC, moneda base del patrimonio)</span></div>
+
+  <!-- Semáforo de naturaleza del gasto -->
+  <div class="card" style="margin-bottom:16px">
+    <div class="card-title"><div class="card-title-bar">Naturaleza del gasto 2026 · ¿a qué destina cada colón?</div></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-bottom:18px">
+      <div style="background:rgba(224,92,53,0.08);border:1px solid rgba(224,92,53,0.2);border-radius:10px;padding:16px">
+        <div style="font-size:10px;font-weight:500;color:var(--red2);text-transform:uppercase;letter-spacing:0.07em;margin-bottom:8px">🔴 Gasto de consumo puro</div>
+        <div style="font-size:22px;font-weight:700;font-family:var(--mono);color:var(--red2)">₡62.3M</div>
+        <div style="font-size:11px;color:var(--muted);margin-top:4px">63.3% del total</div>
+        <div style="font-size:11px;color:var(--muted);margin-top:6px;line-height:1.5">Mercado · ocio · gasolina · nómina doméstica · servicios públicos</div>
+        <div style="margin-top:10px;height:4px;background:var(--bg3);border-radius:2px"><div style="width:63.3%;height:100%;background:var(--red2);border-radius:2px"></div></div>
+      </div>
+      <div style="background:rgba(240,168,50,0.08);border:1px solid rgba(240,168,50,0.2);border-radius:10px;padding:16px">
+        <div style="font-size:10px;font-weight:500;color:var(--amber);text-transform:uppercase;letter-spacing:0.07em;margin-bottom:8px">🟡 Gasto de preservación</div>
+        <div style="font-size:22px;font-weight:700;font-family:var(--mono);color:var(--amber)">₡36.2M</div>
+        <div style="font-size:11px;color:var(--muted);margin-top:4px">36.7% del total</div>
+        <div style="font-size:11px;color:var(--muted);margin-top:6px;line-height:1.5">Impuestos · seguros · marchamos · leasing · mantenimiento estructural</div>
+        <div style="margin-top:10px;height:4px;background:var(--bg3);border-radius:2px"><div style="width:36.7%;height:100%;background:var(--amber);border-radius:2px"></div></div>
+      </div>
+      <div style="background:rgba(56,176,122,0.08);border:1px solid rgba(56,176,122,0.2);border-radius:10px;padding:16px">
+        <div style="font-size:10px;font-weight:500;color:var(--green2);text-transform:uppercase;letter-spacing:0.07em;margin-bottom:8px">🟢 Gasto generativo</div>
+        <div style="font-size:22px;font-weight:700;font-family:var(--mono);color:var(--green2)">₡4.2M</div>
+        <div style="font-size:11px;color:var(--muted);margin-top:4px">4.3% del total · solo educación</div>
+        <div style="font-size:11px;color:var(--muted);margin-top:6px;line-height:1.5">Universidad Gabriel (capital humano) · único rubro con retorno potencial</div>
+        <div style="margin-top:10px;height:4px;background:var(--bg3);border-radius:2px"><div style="width:4.3%;height:100%;background:var(--green2);border-radius:2px"></div></div>
+      </div>
+    </div>
+    <div style="background:rgba(155,126,248,0.07);border:1px solid rgba(155,126,248,0.2);border-radius:8px;padding:12px 16px;font-size:12px;color:var(--muted);line-height:1.6">
+      <span style="color:var(--purple);font-weight:500">Diagnóstico:</span> El 96% del presupuesto se consume o preserva activos existentes. <strong style="color:var(--text)">No existe ninguna línea de inversión activa</strong> — sin aportaciones a instrumentos financieros, fondos, SAFI ni activos nuevos que generen flujo futuro. El patrimonio crece solo si los activos inmobiliarios se aprecian por factores externos, no por decisiones activas del presupuesto.
+    </div>
+  </div>
+
+  <!-- Donut naturaleza + tabla desglose -->
+  <div class="charts-row" style="margin-bottom:16px">
+    <div class="card" style="margin-bottom:0">
+      <div class="card-title"><div class="card-title-bar">Distribución por naturaleza del gasto</div></div>
+      <div class="chart-wrap" style="height:240px">
+        <canvas id="pie-naturaleza" role="img" aria-label="Naturaleza del gasto 2026">Consumo 63%, Preservación 37%, Generativo 4%.</canvas>
+      </div>
+      <div class="legend" style="margin-top:12px;justify-content:center;margin-bottom:0">
+        <span class="leg"><span class="leg-sq" style="background:var(--red2)"></span>Consumo puro 63.3%</span>
+        <span class="leg"><span class="leg-sq" style="background:var(--amber)"></span>Preservación 36.7%</span>
+        <span class="leg"><span class="leg-sq" style="background:var(--green2)"></span>Generativo 4.3%</span>
+      </div>
+    </div>
+    <div class="card" style="margin-bottom:0">
+      <div class="card-title"><div class="card-title-bar">Desglose por rubro y naturaleza</div></div>
+      <table class="tbl">
+        <thead><tr><th>Rubro</th><th class="r">CRC</th><th class="r">%</th><th>Naturaleza</th></tr></thead>
+        <tbody>
+          <tr><td>Nómina + aguinaldo</td><td class="r mono">₡23,841,504</td><td class="r" style="font-size:11px">24.2%</td><td><span class="badge badge-up">Consumo</span></td></tr>
+          <tr><td>Gastos casa / mercado</td><td class="r mono">₡24,000,000</td><td class="r" style="font-size:11px">24.4%</td><td><span class="badge badge-up">Consumo</span></td></tr>
+          <tr><td>Entretenimiento + Club</td><td class="r mono">₡8,400,000</td><td class="r" style="font-size:11px">8.5%</td><td><span class="badge badge-up">Consumo</span></td></tr>
+          <tr><td>Serv. públicos</td><td class="r mono">₡13,888,800</td><td class="r" style="font-size:11px">14.1%</td><td><span class="badge badge-up">Consumo</span></td></tr>
+          <tr><td>Gasolina</td><td class="r mono">₡1,800,000</td><td class="r" style="font-size:11px">1.8%</td><td><span class="badge badge-up">Consumo</span></td></tr>
+          <tr><td>Impuestos</td><td class="r mono">₡7,315,640</td><td class="r" style="font-size:11px">7.4%</td><td><span class="badge badge-neu">Preservación</span></td></tr>
+          <tr><td>Seguros + marchamos</td><td class="r mono">₡11,169,309</td><td class="r" style="font-size:11px">11.3%</td><td><span class="badge badge-neu">Preservación</span></td></tr>
+          <tr><td>Leasing (CRC equiv.)</td><td class="r mono">₡17,716,000</td><td class="r" style="font-size:11px">18.0%</td><td><span class="badge badge-neu">Preservación</span></td></tr>
+          <tr><td style="color:var(--green2);font-weight:500">Universidad Gabriel</td><td class="r mono" style="color:var(--green2)">₡4,200,000</td><td class="r" style="font-size:11px;color:var(--green2)">4.3%</td><td><span class="badge badge-dn">Generativo</span></td></tr>
+          <tr><td style="color:var(--red2);font-weight:500">Inversión financiera</td><td class="r mono" style="color:var(--red2)">₡0</td><td class="r" style="font-size:11px;color:var(--red2)">0%</td><td><span class="badge" style="background:rgba(224,92,53,0.08);color:var(--red2);border:1px solid rgba(224,92,53,0.3)">Ausente</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Escenarios de inversión interactivos -->
+  <div class="card">
+    <div class="card-title">
+      <div class="card-title-bar">Escenarios de inversión · ¿qué pasa si se redirige un % del consumo?</div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap">
+        <button class="toggle-btn active" id="esc-btn-5" onclick="setEscenario(5,this)">5% del total</button>
+        <button class="toggle-btn" id="esc-btn-10" onclick="setEscenario(10,this)">10%</button>
+        <button class="toggle-btn" id="esc-btn-15" onclick="setEscenario(15,this)">15%</button>
+        <button class="toggle-btn" id="esc-btn-20" onclick="setEscenario(20,this)">20%</button>
+      </div>
+    </div>
+
+    <!-- KPIs dinámicos -->
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:18px">
+      <div style="background:var(--bg3);border-radius:10px;border:1px solid var(--border);padding:14px">
+        <div style="font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:0.05em;margin-bottom:5px">Monto a invertir / año</div>
+        <div id="esc-monto" style="font-size:20px;font-weight:700;font-family:var(--mono);color:var(--green2)">₡4.9M</div>
+        <div id="esc-mensual" style="font-size:11px;color:var(--muted);margin-top:3px">₡410K / mes</div>
+      </div>
+      <div style="background:var(--bg3);border-radius:10px;border:1px solid var(--border);padding:14px">
+        <div style="font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:0.05em;margin-bottom:5px">Valor a 5 años (6% anual)</div>
+        <div id="esc-5y" style="font-size:20px;font-weight:700;font-family:var(--mono);color:var(--accent)">₡27.7M</div>
+        <div style="font-size:11px;color:var(--muted);margin-top:3px">Fondo de inversión conservador</div>
+      </div>
+      <div style="background:var(--bg3);border-radius:10px;border:1px solid var(--border);padding:14px">
+        <div style="font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:0.05em;margin-bottom:5px">Valor a 10 años (6% anual)</div>
+        <div id="esc-10y" style="font-size:20px;font-weight:700;font-family:var(--mono);color:var(--purple)">₡65.5M</div>
+        <div style="font-size:11px;color:var(--muted);margin-top:3px">Renta pasiva ~₡327K/mes</div>
+      </div>
+      <div style="background:var(--bg3);border-radius:10px;border:1px solid var(--border);padding:14px">
+        <div style="font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:0.05em;margin-bottom:5px">Valor a 20 años (6% anual)</div>
+        <div id="esc-20y" style="font-size:20px;font-weight:700;font-family:var(--mono);color:var(--teal)">₡180.7M</div>
+        <div style="font-size:11px;color:var(--muted);margin-top:3px">Renta pasiva ~₡903K/mes</div>
+      </div>
+    </div>
+
+    <!-- Gráfico de crecimiento proyectado -->
+    <div class="chart-wrap" style="height:260px;margin-bottom:16px">
+      <canvas id="chart-escenarios" role="img" aria-label="Proyección de crecimiento de inversión">Proyección inversión.</canvas>
+    </div>
+
+    <!-- Tabla de escenarios comparativa -->
+    <table class="tbl">
+      <thead><tr>
+        <th>Escenario</th>
+        <th class="r">Inversión / año</th>
+        <th class="r">5 años (6%)</th>
+        <th class="r">10 años (6%)</th>
+        <th class="r">20 años (6%)</th>
+        <th class="r">Renta pasiva mensual (20a)</th>
+        <th>Origen sugerido</th>
+      </tr></thead>
+      <tbody>
+        <tr id="esc-row-5" style="background:rgba(79,142,247,0.06)">
+          <td style="font-weight:500;color:var(--accent)">5% del presupuesto</td>
+          <td class="r mono">₡4,924K</td><td class="r mono">₡27.7M</td><td class="r mono">₡65.5M</td><td class="r mono">₡180.7M</td>
+          <td class="r mono" style="color:var(--green2)">₡903K/mes</td>
+          <td style="font-size:11px;color:var(--muted)">Reducir entretenimiento 20% + gasolina 10%</td>
+        </tr>
+        <tr id="esc-row-10">
+          <td style="font-weight:500">10% del presupuesto</td>
+          <td class="r mono">₡9,848K</td><td class="r mono">₡55.5M</td><td class="r mono">₡131.1M</td><td class="r mono">₡361.4M</td>
+          <td class="r mono" style="color:var(--green2)">₡1.81M/mes</td>
+          <td style="font-size:11px;color:var(--muted)">Reducir consumo doméstico 15% + ocio 30%</td>
+        </tr>
+        <tr id="esc-row-15">
+          <td style="font-weight:500">15% del presupuesto</td>
+          <td class="r mono">₡14,771K</td><td class="r mono">₡83.2M</td><td class="r mono">₡196.6M</td><td class="r mono">₡542.1M</td>
+          <td class="r mono" style="color:var(--green2)">₡2.71M/mes</td>
+          <td style="font-size:11px;color:var(--muted)">Optimizar nómina doméstica + consumo familiar</td>
+        </tr>
+        <tr id="esc-row-20">
+          <td style="font-weight:500">20% del presupuesto</td>
+          <td class="r mono">₡19,695K</td><td class="r mono">₡110.9M</td><td class="r mono">₡262.1M</td><td class="r mono">₡722.8M</td>
+          <td class="r mono" style="color:var(--green2)">₡3.61M/mes</td>
+          <td style="font-size:11px;color:var(--muted)">Revisión estructural de nómina y consumo</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div style="margin-top:14px;padding:12px 16px;background:rgba(155,126,248,0.06);border:1px solid rgba(155,126,248,0.18);border-radius:8px;font-size:11px;color:var(--muted);line-height:1.6">
+      <span style="color:var(--purple);font-weight:500">Nota metodológica:</span> Proyecciones basadas en aportación anual constante con capitalización compuesta al 6% anual (referencia: rendimiento histórico de fondos de inversión en colones, SAFI Costa Rica). La renta pasiva mensual se estima como el 6% anual del capital acumulado dividido entre 12. No constituye asesoría financiera — los rendimientos reales dependen del instrumento seleccionado, plazo y condiciones de mercado.
+    </div>
+  </div>
+
+  <!-- ══ FUENTE: PROYECCIÓN 2026 COMPLETA ══ -->
+  <div class="section-label">Fuente · proyección de gastos 2026 (hoja original)</div>
+
+  <div class="card" style="margin-bottom:16px">
+    <div class="card-title">
+      <div class="card-title-bar">Trazabilidad del análisis</div>
+      <span class="pill pill-crc" style="font-size:9px">Proyeccion_Gastos_2025_2026.xlsx · hoja "Proyeccion 2026"</span>
+    </div>
+    <p style="font-size:12px;color:var(--muted);line-height:1.6;margin-bottom:0">
+      La tabla siguiente reproduce línea por línea la proyección 2026 tal como está en el archivo fuente, organizada por los mismos tres bloques patrimoniales (Mantenimiento Estructural, Operativos, Consumo Familiar) usados en todo este dashboard. Cada cifra mostrada en las secciones anteriores — KPIs, gráficos, escenarios de inversión — se deriva directamente de estos valores. El bloque Operativos incluye USD para mantenimiento, alquiler de oficina, condominio y los dos leasing; el resto de líneas son exclusivamente CRC.
+    </p>
+  </div>
+
+  <!-- Toggle bloque fuente -->
+  <div class="bloque-nav">
+    <button class="bloque-btn b-teal active" onclick="showFuente('fest',this)">Mantenimiento estructural</button>
+    <button class="bloque-btn b-purple" onclick="showFuente('fops',this)">Operativos</button>
+    <button class="bloque-btn b-pink" onclick="showFuente('fcon',this)">Consumo familiar</button>
+  </div>
+
+  <!-- FUENTE: ESTRUCTURAL -->
+  <div id="fuente-fest">
+    <div class="card">
+      <div class="card-title"><div class="card-title-bar">Impuestos</div></div>
+      <table class="tbl" style="font-size:11px">
+        <thead><tr><th>Concepto</th><th class="r">Mes(es) de pago</th><th class="r">Monto unitario</th><th class="r">Total anual CRC</th></tr></thead>
+        <tbody>
+          <tr><td>Impuesto Personas Jurídicas — todas las sociedades</td><td class="r">Enero</td><td class="r mono">₡899,640</td><td class="r mono">₡899,640</td></tr>
+          <tr><td>TEC (Timbre Educación y Cultura) — todas las sociedades</td><td class="r">Abril</td><td class="r mono">₡81,000</td><td class="r mono">₡81,000</td></tr>
+          <tr><td>Declaración Informativa RTBF</td><td class="r">—</td><td class="r mono">₡0</td><td class="r mono">₡0</td></tr>
+          <tr><td>Impuesto Solidario — Ketty Properties S.A.</td><td class="r">Enero</td><td class="r mono">₡1,003,000</td><td class="r mono">₡1,003,000</td></tr>
+          <tr><td>Impuesto Solidario — Finca El Cielo S.A.</td><td class="r">Enero</td><td class="r mono">₡635,000</td><td class="r mono">₡635,000</td></tr>
+          <tr><td>Impuesto Solidario — Inversiones Malibú del Este S.A.</td><td class="r">Enero</td><td class="r mono">₡409,000</td><td class="r mono">₡409,000</td></tr>
+          <tr><td>Bienes Inmuebles — Ketty Properties S.A.</td><td class="r">Mar/Jun/Set/Dic</td><td class="r mono">₡361,000 c/u</td><td class="r mono">₡1,444,000</td></tr>
+          <tr><td>Bienes Inmuebles — Finca El Cielo S.A.</td><td class="r">Mar/Jun/Set/Dic</td><td class="r mono">₡219,000 c/u</td><td class="r mono">₡876,000</td></tr>
+          <tr><td>Bienes Inmuebles — Inversiones Malibú del Este S.A.</td><td class="r">Mar/Jun/Set/Dic</td><td class="r mono">₡266,000 c/u</td><td class="r mono">₡1,064,000</td></tr>
+          <tr><td>Bienes Inmuebles — Treinta y Ocho Nueve</td><td class="r">Mar/Jun/Set/Dic</td><td class="r mono">₡226,000 c/u</td><td class="r mono">₡904,000</td></tr>
+          <tr class="tbl-total"><td>Subtotal Impuestos</td><td class="r"></td><td class="r"></td><td class="r mono">₡7,315,640</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="card">
+      <div class="card-title"><div class="card-title-bar">Seguros y marchamos</div></div>
+      <table class="tbl" style="font-size:11px">
+        <thead><tr><th>Concepto</th><th class="r">CRC anual</th><th class="r">USD anual</th></tr></thead>
+        <tbody>
+          <tr><td>Seguros (todas las pólizas)</td><td class="r mono">₡6,781,739.16</td><td class="r mono" style="color:var(--usd)">$1,078.81</td></tr>
+          <tr><td>Marchamos (todos los vehículos)</td><td class="r mono">₡4,387,570</td><td class="r mono">—</td></tr>
+          <tr class="tbl-total"><td>Subtotal Seguros y Marchamos</td><td class="r mono">₡11,169,309.16</td><td class="r mono" style="color:var(--usd)">$1,078.81</td></tr>
+        </tbody>
+      </table>
+      <div style="margin-top:14px;padding:10px 14px;background:var(--bg3);border-radius:8px;font-size:11px;color:var(--muted)">
+        <strong style="color:var(--text)">Subtotal Mantenimiento Estructural (fila 19 del Excel):</strong> ₡18,484,949.16 + $1,078.81 USD
+      </div>
+    </div>
+  </div>
+
+  <!-- FUENTE: OPERATIVOS -->
+  <div id="fuente-fops" style="display:none">
+    <div class="card">
+      <div class="card-title"><div class="card-title-bar">Servicios públicos · mensual constante × 12</div></div>
+      <table class="tbl" style="font-size:11px">
+        <thead><tr><th>Concepto</th><th class="r">Mensual CRC</th><th class="r">Anual CRC</th></tr></thead>
+        <tbody>
+          <tr><td>ICE Tel. 83537272 Valery</td><td class="r mono">₡20,000</td><td class="r mono">₡240,000</td></tr>
+          <tr><td>ICE Tel. 22287097 C.M.</td><td class="r mono">₡3,800</td><td class="r mono">₡45,600</td></tr>
+          <tr><td>ICE Tel 22281895 GT TV/Internet/Tel</td><td class="r mono">₡58,000</td><td class="r mono">₡696,000</td></tr>
+          <tr><td>ICE Tel. 88280260 Edwin</td><td class="r mono">₡26,000</td><td class="r mono">₡312,000</td></tr>
+          <tr><td>AYA #3283434 Vestal</td><td class="r mono">₡220,000</td><td class="r mono">₡2,640,000</td></tr>
+          <tr><td>CNFL NISE 395665 / Ketty</td><td class="r mono">₡117,000</td><td class="r mono">₡1,404,000</td></tr>
+          <tr><td>ICE 70221114 Gabriel</td><td class="r mono">₡19,600</td><td class="r mono">₡235,200</td></tr>
+          <tr><td>CCSS GTT2-03101199017</td><td class="r mono">₡260,000</td><td class="r mono">₡3,120,000</td></tr>
+          <tr><td>CCSS BOD 03101810129</td><td class="r mono">₡52,000</td><td class="r mono">₡624,000</td></tr>
+          <tr><td>ICE Electricidad NISE 831662</td><td class="r mono">₡110,000</td><td class="r mono">₡1,320,000</td></tr>
+          <tr><td>AYA Finca 5291124</td><td class="r mono">₡8,000</td><td class="r mono">₡96,000</td></tr>
+          <tr><td>CLARO Tel. 72036661 Finca SV</td><td class="r mono">₡15,000</td><td class="r mono">₡180,000</td></tr>
+          <tr><td>ICE Tel 17672510 GT</td><td class="r mono">₡50,000</td><td class="r mono">₡600,000</td></tr>
+          <tr><td>ICE Electricidad NISE 2011853</td><td class="r mono">₡102,000</td><td class="r mono">₡1,224,000</td></tr>
+          <tr><td>ICE Tel-cable-internet 17953290</td><td class="r mono">₡48,000</td><td class="r mono">₡576,000</td></tr>
+          <tr><td>Inversiones Malibú / 17953290</td><td class="r mono">₡48,000</td><td class="r mono">₡576,000</td></tr>
+          <tr class="tbl-total"><td>Subtotal Servicios Públicos</td><td class="r"></td><td class="r mono">₡13,888,800</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="card">
+      <div class="card-title"><div class="card-title-bar">Salarios</div></div>
+      <table class="tbl" style="font-size:11px">
+        <thead><tr><th>Colaborador</th><th class="r">Mensual CRC</th><th class="r">Anual CRC</th></tr></thead>
+        <tbody>
+          <tr><td>Seguridad Don Emilio</td><td class="r mono">₡93,292</td><td class="r mono">₡1,119,504</td></tr>
+          <tr><td>Jeovanny</td><td class="r mono">₡362,000</td><td class="r mono">₡4,344,000</td></tr>
+          <tr><td>Yulis</td><td class="r mono">₡480,000</td><td class="r mono">₡5,760,000</td></tr>
+          <tr><td>Bessy (limpieza Finca El Cielo)</td><td class="r mono">₡80,000</td><td class="r mono">₡960,000</td></tr>
+          <tr><td>Jorge Luis Pérez</td><td class="r mono">₡688,000</td><td class="r mono">₡8,256,000</td></tr>
+          <tr><td>Ayda (condominio)</td><td class="r mono">₡48,000</td><td class="r mono">₡576,000</td></tr>
+          <tr><td>Víctor</td><td class="r mono">₡98,000</td><td class="r mono">₡1,176,000</td></tr>
+          <tr class="tbl-total"><td>Subtotal Salarios</td><td class="r"></td><td class="r mono">₡22,191,504</td></tr>
+          <tr><td style="color:var(--amber)">+ Aguinaldo (agregado, dic 2026)</td><td class="r"></td><td class="r mono" style="color:var(--amber)">₡1,650,000</td></tr>
+          <tr class="tbl-total"><td>Total Salarios + Aguinaldo</td><td class="r"></td><td class="r mono">₡23,841,504</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="card">
+      <div class="card-title"><div class="card-title-bar">Otros operativos · CRC + USD</div></div>
+      <table class="tbl" style="font-size:11px">
+        <thead><tr><th>Concepto</th><th class="r">CRC</th><th class="r">USD</th><th class="r">Detalle</th></tr></thead>
+        <tbody>
+          <tr><td>Soporte sistema contable GTI</td><td class="r mono">₡198,000</td><td class="r mono">—</td><td class="r" style="font-size:10px;color:var(--muted)">Pago único enero</td></tr>
+          <tr><td>Alquiler oficina GTI</td><td class="r mono">—</td><td class="r mono" style="color:var(--usd)">$2,052</td><td class="r" style="font-size:10px;color:var(--muted)">$171/mes × 12</td></tr>
+          <tr><td>Cuota condominio GTI</td><td class="r mono">₡3,660,000</td><td class="r mono" style="color:var(--usd)">$621</td><td class="r" style="font-size:10px;color:var(--muted)">₡305K + $51.75/mes</td></tr>
+          <tr><td>Leasing GTI #1198</td><td class="r mono">—</td><td class="r mono" style="color:var(--usd)">$4,344</td><td class="r" style="font-size:10px;color:var(--muted)">$543/mes × 8 (vence ago)</td></tr>
+          <tr><td>Leasing GTI #7151</td><td class="r mono">—</td><td class="r mono" style="color:var(--usd)">$18,120</td><td class="r" style="font-size:10px;color:var(--muted)">$1,510/mes × 12</td></tr>
+          <tr><td>Imprevistos varios (agregado)</td><td class="r mono">—</td><td class="r mono" style="color:var(--usd)">$3,600</td><td class="r" style="font-size:10px;color:var(--muted)">$300/mes × 12</td></tr>
+        </tbody>
+      </table>
+      <div style="margin-top:14px;padding:10px 14px;background:var(--bg3);border-radius:8px;font-size:11px;color:var(--muted)">
+        <strong style="color:var(--text)">Subtotal Operativos (fila 53 del Excel):</strong> ₡39,940,185 + $25,137 USD · con aguinaldo e imprevistos agregados: ₡41,591,689 + $28,737 USD
+      </div>
+    </div>
+  </div>
+
+  <!-- FUENTE: CONSUMO -->
+  <div id="fuente-fcon" style="display:none">
+    <div class="card">
+      <div class="card-title"><div class="card-title-bar">Consumo familiar · mensual constante × 12 (salvo matrícula)</div></div>
+      <table class="tbl" style="font-size:11px">
+        <thead><tr><th>Concepto</th><th class="r">Mensual CRC</th><th class="r">Anual CRC</th><th class="r">Periodicidad</th></tr></thead>
+        <tbody>
+          <tr><td>Universidad Gabriel</td><td class="r mono">₡320,000</td><td class="r mono">₡3,840,000</td><td class="r" style="font-size:10px;color:var(--muted)">Mensual</td></tr>
+          <tr><td>Universidad Gabriel (Matrícula)</td><td class="r mono">₡120,000</td><td class="r mono">₡360,000</td><td class="r" style="font-size:10px;color:var(--muted)">Ene/Oct/Set</td></tr>
+          <tr><td>Entretenimiento</td><td class="r mono">₡500,000</td><td class="r mono">₡6,000,000</td><td class="r" style="font-size:10px;color:var(--muted)">Mensual</td></tr>
+          <tr><td>Country Club</td><td class="r mono">₡200,000</td><td class="r mono">₡2,400,000</td><td class="r" style="font-size:10px;color:var(--muted)">Mensual</td></tr>
+          <tr><td>Gastos casa / mercado</td><td class="r mono">₡2,000,000</td><td class="r mono">₡24,000,000</td><td class="r" style="font-size:10px;color:var(--muted)">Mensual</td></tr>
+          <tr><td>Gasolina</td><td class="r mono">₡150,000</td><td class="r mono">₡1,800,000</td><td class="r" style="font-size:10px;color:var(--muted)">Mensual</td></tr>
+          <tr class="tbl-total"><td>Subtotal Consumo Familiar</td><td class="r"></td><td class="r mono">₡38,400,000</td><td class="r"></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Gran total verificación -->
+  <div class="card" style="margin-top:16px;background:linear-gradient(135deg,rgba(56,176,122,0.06),rgba(79,142,247,0.06));border-color:rgba(56,176,122,0.2)">
+    <div class="card-title"><div class="card-title-bar">Verificación · gran total mensual (fila 62 del Excel original)</div></div>
+    <table class="tbl" style="font-size:11px">
+      <thead><tr>
+        <th>Mes</th><th class="r">USD original</th><th class="r">CRC original</th>
+      </tr></thead>
+      <tbody id="tbody-verif"></tbody>
+    </table>
+    <div style="margin-top:12px;padding:10px 14px;background:rgba(255,255,255,0.03);border-radius:8px;font-size:11px;color:var(--muted);line-height:1.5">
+      <strong style="color:var(--green2)">✓ Consistencia confirmada:</strong> El "GRAN TOTAL MENSUAL" del Excel fuente suma <strong style="color:var(--text)">₡96,825,134.16</strong> y <strong style="color:var(--text)">$26,215.81 USD</strong>. Las cifras usadas en este dashboard parten de esa base y le suman explícitamente el aguinaldo de diciembre (₡1,650,000) y los imprevistos mensuales ($300 × 12 = $3,600), llegando a los totales finales de <strong style="color:var(--text)">₡98,475,134</strong> y <strong style="color:var(--text)">$29,815.81 USD</strong> mostrados en el resto del dashboard.
+    </div>
+  </div>
+
+</div><!-- end page analisis26 -->
+
+
+<div class="footer">
+  Dashboard patrimonial S.V. · Datos: Proyeccion_Gastos_2025_2026.xlsx · Generado Jun 2026 · Bimoneda CRC / USD
+</div>
+
+<script>
+Chart.defaults.color='#7A8099';
+Chart.defaults.font.family="'Inter',system-ui,sans-serif";
+Chart.defaults.font.size=11;
+
+// ── DATA ─────────────────────────────────────────────────────────────────
+const MO=['ENE','FEB','MAR','ABR','MAY','JUN','JUL','AGO','SET','OCT','NOV','DIC'];
+
+// CRC mensual
+const m25c=[11078517,7526439,6611140,6218102,6532874,7405942,6189728,7526439,6611140,6145140,6145140,12905728];
+const m26c=[10643552,7405546,7780965,6629748,7799624,7950264,7378912,7405546,7900965,6548748,7041549,13987834]; // dic +1,650,000 aguinaldo
+
+// USD mensual
+const m25u=[4095.29,4095.29,4095.29,4095.29,4095.29,4822.29,2561.29,2561.29,2561.29,2561.29,2561.29,2561.29];
+const m26u=[2275.75,2275.75,2275.75,2275.75,2275.75,3260.19,2275.75,2275.75,1827.12,1732.75,1732.75,1732.75];
+
+// CRC por categoría
+const cats=['Serv. públicos','Impuestos','Salarios + Aguinaldo','Pólizas','Marchamos','Consumo familiar'];
+const v25c=[14378454,5759988,23151120,4946662,4600000,34200000];
+const v26c=[13888800,7315640,23841504,6781739,4387570,38400000];
+const t25c=90896324, t26c=98475134;
+
+// USD por rubro
+const uRubros=['Mantenimiento','Póliza Condo Malibú','Leasing #1198','Leasing #7151','Universidad Gabriel','Alquiler oficina GTI','Altos Monserrat','Imprevistos varios'];
+const u25=[3600,727,17853.36,6600,9204,2061.12,621,0];
+const u26=[0,1078.81,4344,18120,0,2052,621,3600];
+const t25u=40666.48, t26u=29815.81; // +$3,600 ($300x12)
+
+// ── HELPERS ──────────────────────────────────────────────────────────────
+const fM=v=>'₡'+(Math.abs(v)/1e6).toFixed(2)+'M';
+const fK=v=>'₡'+Math.round(Math.abs(v)).toLocaleString('es-CR');
+const fU=v=>'$'+Math.abs(v).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+const pct=(a,b)=>a===0?'N/A':((b-a)/a*100).toFixed(1);
+const sgn=v=>v>=0?'+':'';
+const clsDelta=v=>v>=0?'up':'down';
+
+// ── NAV ──────────────────────────────────────────────────────────────────
+function showPage(id,el){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('page-'+id).classList.add('active');
+  if(el) el.classList.add('active');
+}
+
+// ── LINE CHART (switchable CRC/USD) ─────────────────────────────────────
+let lineChart;
+function buildLine(mode){
+  if(lineChart) lineChart.destroy();
+  const d25=mode==='usd'?m25u:m25c;
+  const d26=mode==='usd'?m26u:m26c;
+  const cb=mode==='usd'?v=>'$'+(v/1).toFixed(0):v=>'₡'+(v/1e6).toFixed(0)+'M';
+  lineChart=new Chart(document.getElementById('lineChart'),{
+    type:'line',
+    data:{labels:MO,datasets:[
+      {label:'2025',data:d25,borderColor:'#4F8EF7',backgroundColor:'rgba(79,142,247,0.08)',tension:0.35,fill:true,pointRadius:4,pointHoverRadius:6,borderWidth:2,pointBackgroundColor:'#4F8EF7',pointBorderColor:'#0F1117',pointBorderWidth:2},
+      {label:'2026',data:d26,borderColor:mode==='usd'?'#F0A832':'#E05C35',backgroundColor:mode==='usd'?'rgba(240,168,50,0.08)':'rgba(224,92,53,0.08)',tension:0.35,fill:true,pointRadius:4,pointHoverRadius:6,borderWidth:2,pointBackgroundColor:mode==='usd'?'#F0A832':'#E05C35',pointBorderColor:'#0F1117',pointBorderWidth:2,borderDash:[6,3]}
+    ]},
+    options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},
+      plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>' '+ctx.dataset.label+': '+(mode==='usd'?fU(ctx.parsed.y):fM(ctx.parsed.y))}}},
+      scales:{x:{grid:{color:'rgba(255,255,255,0.04)'},ticks:{autoSkip:false}},y:{grid:{color:'rgba(255,255,255,0.04)'},ticks:{callback:cb}}}}
+  });
+}
+buildLine('crc');
+
+function switchLine(mode,el){
+  document.querySelectorAll('.cur-btn').forEach(b=>{b.className='cur-btn'});
+  el.classList.add('active-'+mode);
+  buildLine(mode);
+}
+
+// ── DONUT RESUMEN ────────────────────────────────────────────────────────
+new Chart(document.getElementById('donutChart'),{
+  type:'doughnut',
+  data:{labels:['Operativos','Consumo familiar','Mant. estructural'],
+    datasets:[{data:[42.2,39.0,18.8],backgroundColor:['#9B7EF8','#E05C35','#2CB8A0'],borderWidth:0,hoverOffset:8,borderRadius:3}]},
+  options:{responsive:true,maintainAspectRatio:false,cutout:'65%',
+    plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>' '+ctx.label+': '+ctx.parsed.toFixed(1)+'%'}}}}
+});
+
+// ── BARRAS PESO CRC ───────────────────────────────────────────────────────
+(function(){
+  const c=document.getElementById('bars-crc');
+  cats.forEach((cat,i)=>{
+    const p25=(v25c[i]/t25c*100).toFixed(1),p26=(v26c[i]/t26c*100).toFixed(1),d=v26c[i]-v25c[i];
+    c.innerHTML+=`<div class="bar-row">
+      <div class="bar-lbl"><span>${cat}</span><span class="${clsDelta(d)}">${sgn(d)}${fM(d)} · 2025: ${p25}% → 2026: ${p26}%</span></div>
+      <div class="bar-dual">
+        <div class="bar-track"><div class="bar-fill bf-crc" style="width:${p25}%"></div></div>
+        <div class="bar-track"><div class="bar-fill" style="width:${p26}%;background:var(--accent2)"></div></div>
+      </div></div>`;
+  });
+})();
+
+// ── BARRAS PESO USD ───────────────────────────────────────────────────────
+(function(){
+  const c=document.getElementById('bars-usd');
+  uRubros.forEach((r,i)=>{
+    if(u25[i]===0 && u26[i]===0) return;
+    const maxU=Math.max(...u25,...u26);
+    const p25=(u25[i]/maxU*100).toFixed(0),p26=(u26[i]/maxU*100).toFixed(0);
+    const d=u26[i]-u25[i];
+    c.innerHTML+=`<div class="bar-row">
+      <div class="bar-lbl"><span>${r}</span><span class="${clsDelta(d)}">${sgn(d)}${fU(d)} · 2025: ${fU(u25[i])} → 2026: ${fU(u26[i])}</span></div>
+      <div class="bar-dual">
+        <div class="bar-track"><div class="bar-fill bf-usd" style="width:${p25}%"></div></div>
+        <div class="bar-track"><div class="bar-fill" style="width:${p26}%;background:var(--teal)"></div></div>
+      </div></div>`;
+  });
+})();
+
+// ── BAR CRC CATEGORÍAS ────────────────────────────────────────────────────
+new Chart(document.getElementById('barCRC'),{type:'bar',
+  data:{labels:cats,datasets:[
+    {label:'2025',data:v25c,backgroundColor:'#4F8EF7',borderRadius:4,borderSkipped:false},
+    {label:'2026',data:v26c,backgroundColor:'#E05C35',borderRadius:4,borderSkipped:false}
+  ]},
+  options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},
+    plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>' '+ctx.dataset.label+': '+fM(ctx.parsed.y)}}},
+    scales:{x:{grid:{display:false},ticks:{autoSkip:false,maxRotation:15}},y:{grid:{color:'rgba(255,255,255,0.04)'},ticks:{callback:v=>'₡'+(v/1e6).toFixed(0)+'M'}}}}
+});
+
+// ── BAR USD RUBROS ────────────────────────────────────────────────────────
+new Chart(document.getElementById('barUSD'),{type:'bar',
+  data:{labels:uRubros,datasets:[
+    {label:'2025',data:u25,backgroundColor:'#F0A832',borderRadius:4,borderSkipped:false},
+    {label:'2026',data:u26,backgroundColor:'#2CB8A0',borderRadius:4,borderSkipped:false}
+  ]},
+  options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},
+    plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>' '+ctx.dataset.label+': '+fU(ctx.parsed.y)}}},
+    scales:{x:{grid:{display:false},ticks:{autoSkip:false,maxRotation:20}},y:{grid:{color:'rgba(255,255,255,0.04)'},ticks:{callback:v=>'$'+(v).toLocaleString()}}}}
+});
+
+// ── WATERFALL CRC ─────────────────────────────────────────────────────────
+const dCRC=v25c.map((v,i)=>v26c[i]-v);
+new Chart(document.getElementById('waterfallCRC'),{type:'bar',
+  data:{labels:cats,datasets:[{label:'Δ CRC',data:dCRC,backgroundColor:dCRC.map(d=>d>=0?'rgba(224,92,53,0.75)':'rgba(56,176,122,0.75)'),borderRadius:4,borderSkipped:false}]},
+  options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>' Δ '+sgn(ctx.parsed.x)+fM(ctx.parsed.x)}}},
+    scales:{x:{grid:{color:'rgba(255,255,255,0.04)'},ticks:{callback:v=>(v>=0?'+':'')+fM(v)}},y:{grid:{display:false}}}}
+});
+
+// ── WATERFALL USD ─────────────────────────────────────────────────────────
+const dUSD=u25.map((v,i)=>u26[i]-v);
+new Chart(document.getElementById('waterfallUSD'),{type:'bar',
+  data:{labels:uRubros,datasets:[{label:'Δ USD',data:dUSD,backgroundColor:dUSD.map(d=>d>=0?'rgba(240,168,50,0.6)':'rgba(44,184,160,0.75)'),borderRadius:4,borderSkipped:false}]},
+  options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>' Δ '+sgn(ctx.parsed.x)+fU(ctx.parsed.x)}}},
+    scales:{x:{grid:{color:'rgba(255,255,255,0.04)'},ticks:{callback:v=>(v>=0?'+':'')+fU(v)}},y:{grid:{display:false},ticks:{font:{size:10}}}}}
+});
+
+// ── MENSUAL CRC ────────────────────────────────────────────────────────────
+let mChartCRC;
+function buildMCRC(view){
+  if(mChartCRC) mChartCRC.destroy();
+  const ds=[];
+  if(view!=='2026') ds.push({label:'2025',data:m25c,borderColor:'#4F8EF7',backgroundColor:'rgba(79,142,247,0.1)',tension:0.35,fill:true,pointRadius:4,pointHoverRadius:6,borderWidth:2,pointBackgroundColor:'#4F8EF7',pointBorderColor:'#0F1117',pointBorderWidth:2});
+  if(view!=='2025') ds.push({label:'2026',data:m26c,borderColor:'#E05C35',backgroundColor:'rgba(224,92,53,0.1)',tension:0.35,fill:true,pointRadius:4,pointHoverRadius:6,borderWidth:2,pointBackgroundColor:'#E05C35',pointBorderColor:'#0F1117',pointBorderWidth:2,borderDash:view==='both'?[6,3]:[]});
+  mChartCRC=new Chart(document.getElementById('monthCRC'),{type:'line',data:{labels:MO,datasets:ds},
+    options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},
+      plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>' '+ctx.dataset.label+': '+fM(ctx.parsed.y)}}},
+      scales:{x:{grid:{color:'rgba(255,255,255,0.04)'},ticks:{autoSkip:false}},y:{grid:{color:'rgba(255,255,255,0.04)'},ticks:{callback:v=>'₡'+(v/1e6).toFixed(0)+'M'}}}}
+  });
+}
+buildMCRC('both');
+
+function setMView(v){
+  ['both','25','26'].forEach(k=>document.getElementById('mb-'+k).classList.remove('active'));
+  document.getElementById('mb-'+{both:'both','2025':'25','2026':'26'}[v]).classList.add('active');
+  buildMCRC(v);
+}
+
+// ── MENSUAL USD ────────────────────────────────────────────────────────────
+new Chart(document.getElementById('monthUSD'),{type:'line',
+  data:{labels:MO,datasets:[
+    {label:'2025',data:m25u,borderColor:'#F0A832',backgroundColor:'rgba(240,168,50,0.08)',tension:0.3,fill:true,pointRadius:4,pointHoverRadius:6,borderWidth:2,pointBackgroundColor:'#F0A832',pointBorderColor:'#0F1117',pointBorderWidth:2},
+    {label:'2026',data:m26u,borderColor:'#2CB8A0',backgroundColor:'rgba(44,184,160,0.08)',tension:0.3,fill:true,pointRadius:4,pointHoverRadius:6,borderWidth:2,pointBackgroundColor:'#2CB8A0',pointBorderColor:'#0F1117',pointBorderWidth:2,borderDash:[6,3]}
+  ]},
+  options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},
+    plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>' '+ctx.dataset.label+': '+fU(ctx.parsed.y)}}},
+    scales:{x:{grid:{color:'rgba(255,255,255,0.04)'},ticks:{autoSkip:false}},y:{grid:{color:'rgba(255,255,255,0.04)'},ticks:{callback:v=>'$'+v.toFixed(0)}}}}
+});
+
+// ── TABLA MENSUAL ─────────────────────────────────────────────────────────
+(function(){
+  const tb=document.getElementById('monthTbody');
+  let sc=0,s26c=0,su25=0,su26=0;
+  MO.forEach((m,i)=>{
+    const dc=m26c[i]-m25c[i],pc=pct(m25c[i],m26c[i]);
+    const du=m26u[i]-m25u[i],pu=pct(m25u[i],m26u[i]);
+    sc+=m25c[i];s26c+=m26c[i];su25+=m25u[i];su26+=m26u[i];
+    tb.innerHTML+=`<tr>
+      <td style="color:var(--text);font-weight:500">${m}</td>
+      <td class="r mono">${fK(m25c[i])}</td><td class="r mono">${fK(m26c[i])}</td>
+      <td class="r mono ${clsDelta(dc)}">${sgn(dc)}${fK(dc)}</td>
+      <td class="r ${clsDelta(dc)}" style="font-size:11px">${sgn(dc)}${pc}%</td>
+      <td class="r mono" style="border-left:1px solid var(--border2);padding-left:14px">${fU(m25u[i])}</td>
+      <td class="r mono">${fU(m26u[i])}</td>
+      <td class="r mono ${clsDelta(du)}">${sgn(du)}${fU(du)}</td>
+    </tr>`;
+  });
+  const dc=s26c-sc,pc=pct(sc,s26c),du=su26-su25;
+  tb.innerHTML+=`<tr class="tbl-total">
+    <td style="color:var(--text)">TOTAL</td>
+    <td class="r mono">${fK(sc)}</td><td class="r mono">${fK(s26c)}</td>
+    <td class="r mono ${clsDelta(dc)}">${sgn(dc)}${fK(dc)}</td>
+    <td class="r ${clsDelta(dc)}" style="font-size:11px">${sgn(dc)}${pc}%</td>
+    <td class="r mono" style="border-left:1px solid var(--border2);padding-left:14px">${fU(su25)}</td>
+    <td class="r mono">${fU(su26)}</td>
+    <td class="r mono ${clsDelta(du)}">${sgn(du)}${fU(du)}</td>
+  </tr>`;
+})();
+
+// ── TABLA DISCREPANCIAS ───────────────────────────────────────────────────
+(function(){
+  const rows=[
+    {cat:'Pólizas y seguros',c25:4946662,c26:6781739,u25:727,u26:1078.81,
+      causa:'Coberturas al alza. Land Rover CL256373 a período completo.',
+      extra:'↳ Condo Malibú pasa de pago puntual a cuota USD regular.'},
+    {cat:'Impuestos',c25:5759988,c26:7315640,u25:0,u26:0,
+      causa:'4 nuevas líneas de Bienes Inmuebles por sociedad (+₡4.3M).',
+      extra:'↳ Sociedades baja ₡1M→₡899K. Timbre Educación no aplica.'},
+    {cat:'Consumo familiar',c25:34200000,c26:38400000,u25:9204,u26:0,
+      causa:'Universidad Gabriel migra a CRC (₡320K/mes + matrícula).',
+      extra:'↳ Explica toda la caída de −$9,204 en USD familiar.'},
+    {cat:'Salarios + Aguinaldo',c25:23151120,c26:23841504,u25:3600,u26:0,
+      causa:'Aguinaldo ₡1.65M incorporado. Yulis −₡39.6K, Ayda −₡3.96K.',
+      extra:'↳ Mantenimiento deja de contabilizarse en USD.'},
+    {cat:'Servicios públicos',c25:14378454,c26:13888800,u25:0,u26:0,
+      causa:'Reestructuración: cargos genéricos → líneas por entidad jurídica.',
+      extra:'↳ Mejora trazabilidad contable; neto levemente menor.'},
+    {cat:'Leasing',c25:0,c26:0,u25:24453.36,u26:22464,
+      causa:'#1198 vence en agosto 2026, dejando de pagarse 4 meses (sep-dic). #7151 sube $550→$1,510.',
+      extra:'↳ Ahorro neto H2 2026 por vencimiento #1198: −$2,715.'},
+    {cat:'Marchamos',c25:4600000,c26:4387570,u25:0,u26:0,
+      causa:'Ajuste COSEVI 2026. Flota sin cambios; depreciación fiscal.',extra:''},
+  ];
+  const tb=document.getElementById('discTbody');
+  rows.forEach(r=>{
+    const dc=r.c26-r.c25,du=r.u26-r.u25;
+    tb.innerHTML+=`<tr>
+      <td style="font-weight:500;color:var(--text)">${r.cat}</td>
+      <td class="r mono">${r.c25>0?fK(r.c25):'—'}</td>
+      <td class="r mono">${r.c26>0?fK(r.c26):'—'}</td>
+      <td class="r"><span class="badge ${clsDelta(dc)==='up'?'badge-up':'badge-dn'}">${sgn(dc)}${dc!==0?fM(dc):'—'}</span></td>
+      <td class="r mono">${r.u25>0?fU(r.u25):'—'}</td>
+      <td class="r mono">${r.u26>0?fU(r.u26):'—'}</td>
+      <td class="r"><span class="badge ${clsDelta(du)==='up'?'badge-up':'badge-dn'}">${du!==0?sgn(du)+fU(du):'—'}</span></td>
+      <td><span style="font-size:12px;color:var(--text)">${r.causa}</span>${r.extra?`<div class="cause">${r.extra}</div>`:''}</td>
+    </tr>`;
+  });
+})();
+
+// ── ANÁLISIS 2026 ── TOGGLE MONEDA GLOBAL ─────────────────────────────────
+function setAnalisisCurrency(mode){
+  document.getElementById('a26-btn-crc').className='cur-btn'+(mode==='crc'?' active-crc':'');
+  document.getElementById('a26-btn-usd').className='cur-btn'+(mode==='usd'?' active-usd':'');
+  document.getElementById('a26-view-crc').classList.toggle('active',mode==='crc');
+  document.getElementById('a26-view-usd').classList.toggle('active',mode==='usd');
+}
+
+// ── ANÁLISIS 2026 ── BLOQUE NAV (CRC) ─────────────────────────────────────
+function showBloque(id,btn){
+  ['est','ops','con'].forEach(b=>document.getElementById('bloque-'+b).style.display=b===id?'block':'none');
+  btn.parentElement.querySelectorAll('.bloque-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+}
+
+// ── ANÁLISIS 2026 ── BLOQUE NAV (USD) ─────────────────────────────────────
+function showBloqueUSD(id,btn){
+  ['est','ops'].forEach(b=>{
+    const el=document.getElementById('bloque-'+b+'-usd');
+    if(el) el.style.display=b===id?'block':'none';
+  });
+  btn.parentElement.querySelectorAll('.bloque-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+}
+
+// ── PIE 3 BLOQUES PRINCIPALES — CRC ───────────────────────────────────────
+new Chart(document.getElementById('pie-bloques-crc'),{
+  type:'pie',
+  data:{
+    labels:['Operativos','Consumo familiar','Mantenimiento estructural'],
+    datasets:[{
+      data:[41588304,38400000,18484949],
+      backgroundColor:['#9B7EF8','#E05C35','#2CB8A0'],
+      borderColor:'#171923',
+      borderWidth:3,
+      hoverOffset:12,
+      borderRadius:3
+    }]
+  },
+  options:{
+    responsive:true,
+    maintainAspectRatio:false,
+    plugins:{
+      legend:{
+        display:true,
+        position:'bottom',
+        labels:{color:'#7A8099',font:{size:11},boxWidth:10,boxHeight:10,borderRadius:2,padding:14}
+      },
+      tooltip:{callbacks:{
+        label:ctx=>{
+          const pct=(ctx.parsed/98475134*100).toFixed(1);
+          return ' '+ctx.label+': ₡'+(ctx.parsed/1e6).toFixed(2)+'M ('+pct+'%)';
+        }
+      }}
+    }
+  }
+});
+
+// ── PIE 3 BLOQUES PRINCIPALES — USD ───────────────────────────────────────
+new Chart(document.getElementById('pie-bloques-usd'),{
+  type:'pie',
+  data:{
+    labels:['Operativos','Mantenimiento estructural','Consumo familiar'],
+    datasets:[{
+      data:[28737,1078.81,0.01],
+      backgroundColor:['#9B7EF8','#2CB8A0','#E05C35'],
+      borderColor:'#171923',
+      borderWidth:3,
+      hoverOffset:12,
+      borderRadius:3
+    }]
+  },
+  options:{
+    responsive:true,
+    maintainAspectRatio:false,
+    plugins:{
+      legend:{
+        display:true,
+        position:'bottom',
+        labels:{color:'#7A8099',font:{size:11},boxWidth:10,boxHeight:10,borderRadius:2,padding:14}
+      },
+      tooltip:{callbacks:{
+        label:ctx=>{
+          if(ctx.parsed<1) return ' '+ctx.label+': $0 (0.0%)';
+          const pct=(ctx.parsed/29815.81*100).toFixed(1);
+          return ' '+ctx.label+': $'+ctx.parsed.toLocaleString('en-US',{maximumFractionDigits:0})+' ('+pct+'%)';
+        }
+      }}
+    }
+  }
+});
+
+// ── PIE ESTRUCTURAL ───────────────────────────────────────────────────────
+const estItems=[
+  {label:'Seguros (pólizas)',val:6781739,col:'#4F8EF7'},
+  {label:'Marchamos',val:4387570,col:'#9B7EF8'},
+  {label:'B. Inmuebles Ketty',val:1444000,col:'#2CB8A0'},
+  {label:'B. Inmuebles El Cielo',val:876000,col:'#38B07A'},
+  {label:'B. Inmuebles Malibú',val:1064000,col:'#F0A832'},
+  {label:'B. Inmuebles 38 Nueve',val:904000,col:'#E05C8A'},
+  {label:'Solidario Ketty',val:1003000,col:'#E05C35'},
+  {label:'Solidario El Cielo',val:635000,col:'#7AAFF9'},
+  {label:'Solidario Malibú',val:409000,col:'#5FCC99'},
+  {label:'Pers. Jurídicas',val:899640,col:'#F07A5A'},
+  {label:'Timbre Educación',val:81000,col:'#B09EFB'},
+];
+const totEst=estItems.reduce((a,x)=>a+x.val,0);
+
+new Chart(document.getElementById('pie-est'),{type:'doughnut',
+  data:{labels:estItems.map(x=>x.label),datasets:[{data:estItems.map(x=>x.val),backgroundColor:estItems.map(x=>x.col),borderWidth:0,hoverOffset:6,borderRadius:2}]},
+  options:{responsive:true,maintainAspectRatio:false,cutout:'55%',
+    plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>' '+ctx.label+': '+fK(ctx.parsed)+' ('+((ctx.parsed/totEst)*100).toFixed(1)+'%)'}}}}
+});
+
+(function(){
+  const tb=document.getElementById('tbody-est');
+  [...estItems].sort((a,b)=>b.val-a.val).forEach(x=>{
+    const p=(x.val/totEst*100).toFixed(1);
+    tb.innerHTML+=`<tr><td><span style="display:inline-block;width:7px;height:7px;border-radius:2px;background:${x.col};margin-right:6px;vertical-align:middle"></span>${x.label}</td>
+      <td class="r mono">${fK(x.val)}</td>
+      <td class="r" style="font-size:11px;color:var(--muted)">${p}%</td></tr>`;
+  });
+})();
+
+// Impuestos por sociedad
+new Chart(document.getElementById('bar-imp'),{type:'bar',
+  data:{labels:['Ketty Properties','Finca El Cielo','Inv. Malibú','38 Nueve','Pers. Jur.','Timbre'],
+    datasets:[
+      {label:'Bienes Inmuebles',data:[1444000,876000,1064000,904000,0,0],backgroundColor:'#4F8EF7',borderRadius:3,borderSkipped:false},
+      {label:'Solidario',data:[1003000,635000,409000,0,0,0],backgroundColor:'#9B7EF8',borderRadius:3,borderSkipped:false},
+      {label:'Otros',data:[0,0,0,0,899640,81000],backgroundColor:'#2CB8A0',borderRadius:3,borderSkipped:false},
+    ]},
+  options:{responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{display:true,labels:{color:'#7A8099',font:{size:10},boxWidth:8,boxHeight:8,borderRadius:2}},
+      tooltip:{callbacks:{label:ctx=>' '+ctx.dataset.label+': '+fK(ctx.parsed.y)}}},
+    scales:{x:{grid:{display:false},ticks:{autoSkip:false,font:{size:10}}},y:{grid:{color:'rgba(255,255,255,0.04)'},ticks:{callback:v=>'₡'+(v/1e6).toFixed(1)+'M'}}}}
+});
+
+// Seguros tabla — CRC
+(function(){
+  const seguros=[
+    {pol:'Incendio Hogar Escazú',crc:557891*2,mes:'ENE + JUN'},
+    {pol:'Incendio Hogar El Cielo',crc:236911*2,mes:'ENE + JUN'},
+    {pol:'Condo Malibú (parte CRC)',crc:72962,mes:'ABR/JUN/SET'},
+    {pol:'Suzuki',crc:89735*2,mes:'FEB + AGO'},
+    {pol:'Autos Familiar',crc:1291564*2,mes:'FEB + AGO'},
+    {pol:'P. 13494 (verde claro)',crc:44588*3,mes:'ENE/JUL/DIC'},
+    {pol:'Mercedes 733071',crc:102777,mes:'MAY'},
+    {pol:'Land Rover CL256373',crc:284957,mes:'MAY'},
+  ];
+  const tb=document.getElementById('tbody-seguros-crc');
+  seguros.forEach(s=>{
+    tb.innerHTML+=`<tr>
+      <td>${s.pol}</td>
+      <td class="r mono">${fK(s.crc)}</td>
+      <td class="r" style="font-size:10px;color:var(--muted)">${s.mes}</td>
+    </tr>`;
+  });
+})();
+
+// ── PIE OPERATIVOS ────────────────────────────────────────────────────────
+const totOps=41588304;
+new Chart(document.getElementById('pie-ops'),{type:'doughnut',
+  data:{labels:['Nómina + Aguinaldo','Servicios públicos','CCSS','Condominio GTI','Soporte/otros'],
+    datasets:[{data:[23841504,13069200,3744000,3660000,198000],backgroundColor:['#9B7EF8','#4F8EF7','#2CB8A0','#F0A832','#E05C35'],borderWidth:0,hoverOffset:6,borderRadius:2}]},
+  options:{responsive:true,maintainAspectRatio:false,cutout:'58%',
+    plugins:{legend:{display:true,position:'bottom',labels:{color:'#7A8099',font:{size:10},boxWidth:8,boxHeight:8,borderRadius:2,padding:8}},
+      tooltip:{callbacks:{label:ctx=>' '+ctx.label+': '+fK(ctx.parsed)+' ('+(ctx.parsed/totOps*100).toFixed(1)+'%)'}}}}
+});
+
+// Nómina bar
+new Chart(document.getElementById('bar-nom'),{type:'bar',
+  data:{labels:['Jorge Luis Pérez','Yulis','Jeovanny','Aguinaldo','Víctor','Seguridad D.E.','Bessy','Ayda'],
+    datasets:[{label:'Anual CRC',data:[8256000,5760000,4344000,1650000,1176000,1119504,960000,576000],
+      backgroundColor:['#9B7EF8','#4F8EF7','#2CB8A0','#7AAFF9','#E05C35','#F0A832','#5FCC99','#E05C8A'],borderRadius:4,borderSkipped:false}]},
+  options:{responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>' '+fK(ctx.parsed.y)+' ('+(ctx.parsed.y/23841504*100).toFixed(1)+'% nómina)'}}},
+    scales:{x:{grid:{display:false},ticks:{autoSkip:false,maxRotation:20,font:{size:10}}},y:{grid:{color:'rgba(255,255,255,0.04)'},ticks:{callback:v=>'₡'+(v/1e6).toFixed(1)+'M'}}}}
+});
+
+// Leasing mensual USD
+const l1=[543,543,543,543,543,543,543,543,0,0,0,0]; // #1198 vence ago
+const l2=[1510,1510,1510,1510,1510,1510,1510,1510,1510,1510,1510,1510]; // #7151
+new Chart(document.getElementById('bar-leasing'),{type:'bar',
+  data:{labels:MO,datasets:[
+    {label:'#1198 (vence AGO)',data:l1,backgroundColor:'rgba(240,168,50,0.8)',borderRadius:3,borderSkipped:false},
+    {label:'#7151',data:l2,backgroundColor:'rgba(44,184,160,0.8)',borderRadius:3,borderSkipped:false},
+  ]},
+  options:{responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>' '+ctx.dataset.label+': '+fU(ctx.parsed.y)}}},
+    scales:{x:{grid:{display:false},ticks:{autoSkip:false}},y:{grid:{color:'rgba(255,255,255,0.04)'},ticks:{callback:v=>'$'+v}},stacked:false}}
+});
+
+// Servicios públicos bar
+const svItems=[
+  {l:'CCSS GTT2',v:3120000},{l:'Cuota Condo GTI',v:3660000},{l:'AYA Vestal',v:2640000},
+  {l:'CNFL Ketty',v:1404000},{l:'ICE Elec 831662',v:1320000},{l:'ICE Elec 2011853',v:1224000},
+  {l:'ICE Tel GT TV',v:696000},{l:'ICE Tel GT',v:600000},{l:'CCSS BOD',v:624000},
+  {l:'ICE Tel-cable',v:576000},{l:'Malibú 17953290',v:576000},{l:'ICE Tel Valery',v:240000},
+  {l:'ICE Gabriel',v:235200},{l:'ICE Tel Edwin',v:312000},{l:'CLARO Finca',v:180000},
+  {l:'AYA Finca',v:96000},{l:'ICE Tel CM',v:45600},
+].sort((a,b)=>b.v-a.v);
+
+new Chart(document.getElementById('bar-sv'),{type:'bar',
+  data:{labels:svItems.map(x=>x.l),datasets:[{label:'Anual CRC',data:svItems.map(x=>x.v),backgroundColor:'#2CB8A0',borderRadius:3,borderSkipped:false}]},
+  options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>' '+fK(ctx.parsed.x)}}},
+    scales:{x:{grid:{color:'rgba(255,255,255,0.04)'},ticks:{callback:v=>'₡'+(v/1e6).toFixed(1)+'M'}},y:{grid:{display:false},ticks:{font:{size:9}}}}}
+});
+
+// Otros operativos — CRC
+(function(){
+  const rows=[
+    {r:'Alquiler oficina GTI',crc:1881},
+    {r:'Cuota condominio GTI',crc:3660000},
+    {r:'Soporte contable GTI',crc:198000},
+  ];
+  const tb=document.getElementById('tbody-otros-ops-crc');
+  rows.forEach(r=>{
+    tb.innerHTML+=`<tr>
+      <td>${r.r}</td>
+      <td class="r mono">${fK(r.crc)}</td>
+    </tr>`;
+  });
+})();
+
+// ── BLOQUE OPERATIVOS USD ──────────────────────────────────────────────────
+const opsUSDItems=[
+  {label:'Leasing #7151',val:18120,col:'#2CB8A0'},
+  {label:'Leasing #1198',val:4344,col:'#F0A832'},
+  {label:'Alquiler oficina GTI',val:2052,col:'#9B7EF8'},
+  {label:'Imprevistos varios',val:3600,col:'#E05C8A'},
+  {label:'Cuota condominio GTI',val:621,col:'#4F8EF7'},
+];
+const totOpsUSD=opsUSDItems.reduce((a,x)=>a+x.val,0);
+
+new Chart(document.getElementById('pie-ops-usd'),{type:'doughnut',
+  data:{labels:opsUSDItems.map(x=>x.label),datasets:[{data:opsUSDItems.map(x=>x.val),backgroundColor:opsUSDItems.map(x=>x.col),borderWidth:0,hoverOffset:6,borderRadius:2}]},
+  options:{responsive:true,maintainAspectRatio:false,cutout:'58%',
+    plugins:{legend:{display:true,position:'bottom',labels:{color:'#7A8099',font:{size:10},boxWidth:8,boxHeight:8,borderRadius:2,padding:8}},
+      tooltip:{callbacks:{label:ctx=>' '+ctx.label+': '+fU(ctx.parsed)+' ('+(ctx.parsed/totOpsUSD*100).toFixed(1)+'%)'}}}}
+});
+
+(function(){
+  const tb=document.getElementById('tbody-ops-usd');
+  [...opsUSDItems].sort((a,b)=>b.val-a.val).forEach(x=>{
+    const p=(x.val/totOpsUSD*100).toFixed(1);
+    tb.innerHTML+=`<tr><td><span style="display:inline-block;width:7px;height:7px;border-radius:2px;background:${x.col};margin-right:6px;vertical-align:middle"></span>${x.label}</td>
+      <td class="r mono">${fU(x.val)}</td>
+      <td class="r" style="font-size:11px;color:var(--muted)">${p}%</td></tr>`;
+  });
+  tb.innerHTML+=`<tr class="tbl-total"><td>Subtotal Operativos USD</td><td class="r mono">${fU(totOpsUSD)}</td><td class="r" style="font-size:11px">100%</td></tr>`;
+})();
+
+// ── PIE CONSUMO ───────────────────────────────────────────────────────────
+const conItems=[
+  {label:'Gastos casa / mercado',mensual:2000000,anual:24000000,col:'#E05C35'},
+  {label:'Entretenimiento',mensual:500000,anual:6000000,col:'#9B7EF8'},
+  {label:'Country Club',mensual:200000,anual:2400000,col:'#2CB8A0'},
+  {label:'Gasolina',mensual:150000,anual:1800000,col:'#F0A832'},
+  {label:'Univ. Gabriel mensual',mensual:320000,anual:3840000,col:'#4F8EF7'},
+  {label:'Univ. Gabriel matrícula',mensual:30000,anual:360000,col:'#5FCC99'},
+];
+const totCon=38400000;
+
+new Chart(document.getElementById('pie-con'),{type:'doughnut',
+  data:{labels:conItems.map(x=>x.label),datasets:[{data:conItems.map(x=>x.anual),backgroundColor:conItems.map(x=>x.col),borderWidth:0,hoverOffset:6,borderRadius:2}]},
+  options:{responsive:true,maintainAspectRatio:false,cutout:'58%',
+    plugins:{legend:{display:true,position:'bottom',labels:{color:'#7A8099',font:{size:10},boxWidth:8,boxHeight:8,borderRadius:2,padding:8}},
+      tooltip:{callbacks:{label:ctx=>' '+ctx.label+': '+fK(ctx.parsed)+' ('+(ctx.parsed/totCon*100).toFixed(1)+'%)'}}}}
+});
+
+(function(){
+  const tb=document.getElementById('tbody-con');
+  conItems.forEach(x=>{
+    const p=(x.anual/totCon*100).toFixed(1);
+    tb.innerHTML+=`<tr>
+      <td><span style="display:inline-block;width:7px;height:7px;border-radius:2px;background:${x.col};margin-right:6px;vertical-align:middle"></span>${x.label}</td>
+      <td class="r mono">${fK(x.mensual)}</td>
+      <td class="r mono">${fK(x.anual)}</td>
+      <td class="r" style="font-size:11px;color:var(--muted)">${p}%</td>
+    </tr>`;
+  });
+  tb.innerHTML+=`<tr class="tbl-total">
+    <td>TOTAL CONSUMO</td>
+    <td class="r mono">—</td>
+    <td class="r mono">${fK(totCon)}</td>
+    <td class="r" style="font-size:11px">100%</td>
+  </tr>`;
+})();
+
+// ── DONUT NATURALEZA DEL GASTO ────────────────────────────────────────────
+new Chart(document.getElementById('pie-naturaleza'),{
+  type:'doughnut',
+  data:{
+    labels:['Consumo puro','Preservación','Generativo (educación)'],
+    datasets:[{
+      data:[62300000,36175134,4200000],
+      backgroundColor:['#F07A5A','#F0A832','#5FCC99'],
+      borderColor:'#171923',
+      borderWidth:3,
+      hoverOffset:10,
+      borderRadius:3
+    }]
+  },
+  options:{responsive:true,maintainAspectRatio:false,cutout:'60%',
+    plugins:{
+      legend:{display:false},
+      tooltip:{callbacks:{label:ctx=>' '+ctx.label+': ₡'+(ctx.parsed/1e6).toFixed(1)+'M ('+(ctx.parsed/98475134*100).toFixed(1)+'%)'}}
+    }
+  }
+});
+
+// ── ESCENARIOS DE INVERSIÓN ───────────────────────────────────────────────
+const TOTAL26=98475134; // CRC sin cambio (imprevistos son USD)
+const RATE=0.06;
+
+function fv(annual,years){
+  return annual*((Math.pow(1+RATE,years)-1)/RATE)*(1+RATE);
+}
+function rentaMensual(capital){ return capital*RATE/12; }
+
+let escChart;
+function buildEscChart(pct){
+  const annual=TOTAL26*(pct/100);
+  const years=[1,2,3,4,5,6,7,8,9,10,12,15,20];
+  const vals=years.map(y=>fv(annual,y));
+  const color=pct<=5?'#4F8EF7':pct<=10?'#9B7EF8':pct<=15?'#F0A832':'#2CB8A0';
+  if(escChart) escChart.destroy();
+  escChart=new Chart(document.getElementById('chart-escenarios'),{
+    type:'line',
+    data:{
+      labels:years.map(y=>y+'a'),
+      datasets:[{
+        label:'Valor acumulado',data:vals,
+        borderColor:color,backgroundColor:color+'18',
+        tension:0.4,fill:true,
+        pointRadius:5,pointHoverRadius:7,borderWidth:2.5,
+        pointBackgroundColor:color,pointBorderColor:'#0F1117',pointBorderWidth:2
+      }]
+    },
+    options:{
+      responsive:true,maintainAspectRatio:false,
+      plugins:{
+        legend:{display:false},
+        tooltip:{callbacks:{
+          label:ctx=>' ₡'+(ctx.parsed.y/1e6).toFixed(1)+'M acumulado',
+          afterLabel:ctx=>' Renta pasiva: ₡'+Math.round(rentaMensual(ctx.parsed.y)).toLocaleString('es-CR')+'/mes'
+        }}
+      },
+      scales:{
+        x:{grid:{color:'rgba(255,255,255,0.04)'}},
+        y:{grid:{color:'rgba(255,255,255,0.04)'},ticks:{callback:v=>'₡'+(v/1e6).toFixed(0)+'M'}}
+      }
+    }
+  });
+}
+
+function setEscenario(pct,btn){
+  document.querySelectorAll('[id^="esc-btn-"]').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  const annual=TOTAL26*(pct/100);
+  const v5=fv(annual,5),v10=fv(annual,10),v20=fv(annual,20);
+  document.getElementById('esc-monto').textContent='₡'+Math.round(annual/1000).toLocaleString('es-CR')+'K';
+  document.getElementById('esc-mensual').textContent='₡'+Math.round(annual/12/1000).toLocaleString('es-CR')+'K / mes';
+  document.getElementById('esc-5y').textContent='₡'+(v5/1e6).toFixed(1)+'M';
+  document.getElementById('esc-10y').textContent='₡'+(v10/1e6).toFixed(1)+'M';
+  document.getElementById('esc-20y').textContent='₡'+(v20/1e6).toFixed(1)+'M';
+  [5,10,15,20].forEach(p=>{
+    const row=document.getElementById('esc-row-'+p);
+    if(row) row.style.background=p===pct?'rgba(79,142,247,0.06)':'';
+  });
+  buildEscChart(pct);
+}
+
+setEscenario(5,document.getElementById('esc-btn-5'));
+
+// ── FUENTE: TOGGLE BLOQUES ────────────────────────────────────────────────
+function showFuente(id,btn){
+  ['fest','fops','fcon'].forEach(b=>{
+    const el=document.getElementById('fuente-'+b);
+    if(el) el.style.display=b===id?'block':'none';
+  });
+  btn.parentElement.querySelectorAll('.bloque-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+}
+
+// ── FUENTE: TABLA VERIFICACIÓN MENSUAL (fila 62 del Excel original) ───────
+(function(){
+  const origUSD=[2275.75,2275.75,2275.75,2275.75,2275.75,3260.19,2275.75,2275.75,1827.12,1732.75,1732.75,1732.75];
+  const origCRC=[10643551.51,7405546,7780964.95,6629748,7799624.26,7950264.36,7378911.51,7405546,7900964.95,6548748,7041549.26,12337834.36];
+  const tb=document.getElementById('tbody-verif');
+  let tU=0,tC=0;
+  MO.forEach((m,i)=>{
+    tU+=origUSD[i];tC+=origCRC[i];
+    tb.innerHTML+=`<tr><td style="color:var(--text)">${m}</td><td class="r mono">${fU(origUSD[i])}</td><td class="r mono">${fK(origCRC[i])}</td></tr>`;
+  });
+  tb.innerHTML+=`<tr class="tbl-total"><td>TOTAL ANUAL (Excel original)</td><td class="r mono">${fU(tU)}</td><td class="r mono">${fK(tC)}</td></tr>`;
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,663 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard · Análisis Patrimonial Familiar</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+:root {
+  --bg:#0F1117; --bg2:#171923; --bg3:#1E2332; --bg4:#252B3D;
+  --border:rgba(255,255,255,0.07); --border2:rgba(255,255,255,0.14);
+  --text:#E8EAF0; --muted:#7A8099; --muted2:#5A6278;
+  --accent:#4F8EF7; --accent2:#E05C35;
+  --green:#38B07A; --green2:#5FCC99;
+  --red:#E05C35; --red2:#F07A5A;
+  --amber:#F0A832; --teal:#2CB8A0; --purple:#9B7EF8; --pink:#E05C8A;
+  --crc:#4F8EF7; --usd:#F0A832;
+  --font:'Inter',system-ui,-apple-system,sans-serif;
+  --mono:'JetBrains Mono',monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:var(--font);font-size:14px;line-height:1.6;min-height:100vh}
+
+.header{display:flex;align-items:center;justify-content:space-between;padding:18px 32px;border-bottom:1px solid var(--border);background:var(--bg2);position:sticky;top:0;z-index:100}
+.header-left{display:flex;align-items:center;gap:14px}
+.logo{width:34px;height:34px;background:linear-gradient(135deg,var(--accent),#7B5EF8);border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:600;color:#fff;flex-shrink:0}
+.header-title{font-size:14px;font-weight:500}
+.header-sub{font-size:11px;color:var(--muted);margin-top:1px}
+.header-pills{display:flex;gap:8px;align-items:center}
+.pill{font-size:11px;font-weight:500;padding:3px 10px;border-radius:20px;letter-spacing:0.02em}
+.pill-crc{background:rgba(79,142,247,0.12);color:var(--crc);border:1px solid rgba(79,142,247,0.25)}
+.pill-usd{background:rgba(240,168,50,0.12);color:var(--usd);border:1px solid rgba(240,168,50,0.25)}
+.pill-module{background:rgba(155,126,248,0.12);color:var(--purple);border:1px solid rgba(155,126,248,0.25)}
+
+.nav{display:flex;gap:2px;padding:14px 32px 0;background:var(--bg2);border-bottom:1px solid var(--border);overflow-x:auto}
+.nav-tab{padding:7px 16px;border-radius:8px 8px 0 0;font-size:12px;font-weight:500;color:var(--muted);cursor:pointer;border:1px solid transparent;border-bottom:none;transition:all 0.2s;background:transparent;white-space:nowrap}
+.nav-tab:hover{color:var(--text);background:rgba(255,255,255,0.04)}
+.nav-tab.active{color:var(--text);background:var(--bg);border-color:var(--border);border-bottom:1px solid var(--bg);margin-bottom:-1px}
+
+.page{display:none;padding:24px 32px 48px}
+.page.active{display:block}
+
+.section-label{font-size:10px;font-weight:500;color:var(--muted2);text-transform:uppercase;letter-spacing:0.1em;margin:24px 0 12px;display:flex;align-items:center;gap:8px}
+.section-label::after{content:'';flex:1;height:1px;background:var(--border)}
+.kpi-clickable{cursor:pointer;transition:transform .15s,box-shadow .15s}
+.kpi-clickable:hover{transform:translateY(-2px);box-shadow:0 6px 16px rgba(0,0,0,0.25)}
+.kpi-highlight{animation:kpiPulse 1.4s ease}
+@keyframes kpiPulse{0%{box-shadow:0 0 0 0 rgba(168,143,255,0.5)}70%{box-shadow:0 0 0 10px rgba(168,143,255,0)}100%{box-shadow:0 0 0 0 rgba(168,143,255,0)}}
+
+.kpi-grid{display:grid;gap:12px;margin-bottom:20px}
+.kpi-grid-4{grid-template-columns:repeat(4,1fr)}
+.kpi-grid-3{grid-template-columns:repeat(3,1fr)}
+.kpi-grid-2{grid-template-columns:repeat(2,1fr)}
+.kpi{background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:16px 18px;transition:border-color 0.2s;position:relative;overflow:hidden}
+.kpi:hover{border-color:var(--border2)}
+.kpi-label{font-size:10px;font-weight:500;color:var(--muted);text-transform:uppercase;letter-spacing:0.06em;margin-bottom:7px}
+.kpi-value{font-size:24px;font-weight:600;font-family:var(--mono);line-height:1.1}
+.kpi-sub{font-size:11px;color:var(--muted);margin-top:5px}
+.kpi-delta{font-size:11px;font-weight:500;margin-top:5px}
+.kpi-currency{position:absolute;top:12px;right:14px;font-size:9px;font-weight:600;padding:2px 6px;border-radius:4px;letter-spacing:0.05em}
+.kpi-currency.crc{background:rgba(79,142,247,0.15);color:var(--crc)}
+.kpi-currency.usd{background:rgba(240,168,50,0.15);color:var(--usd)}
+.kpi-currency.dual{background:rgba(155,126,248,0.15);color:var(--purple)}
+.up{color:var(--red2)} .down{color:var(--green2)} .neutral{color:var(--muted)}
+
+.card{background:var(--bg2);border:1px solid var(--border);border-radius:14px;padding:20px 22px;margin-bottom:16px}
+.card-title{font-size:11px;font-weight:500;color:var(--muted);text-transform:uppercase;letter-spacing:0.07em;margin-bottom:16px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
+.card-title-bar{display:flex;align-items:center;gap:8px}
+.card-title-bar::before{content:'';display:inline-block;width:3px;height:13px;background:var(--accent);border-radius:2px;flex-shrink:0}
+.charts-row{display:grid;grid-template-columns:1.4fr 1fr;gap:16px;margin-bottom:16px}
+.charts-row-equal{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px}
+.chart-wrap{position:relative;width:100%}
+
+.legend{display:flex;gap:16px;margin-bottom:12px;flex-wrap:wrap;align-items:center}
+.leg{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--muted)}
+.leg-sq{width:8px;height:8px;border-radius:2px;flex-shrink:0}
+
+.tbl{width:100%;border-collapse:collapse}
+.tbl th{font-size:10px;font-weight:500;color:var(--muted);text-transform:uppercase;letter-spacing:0.05em;text-align:left;padding:7px 10px;border-bottom:1px solid var(--border)}
+.tbl th.r,.tbl td.r{text-align:right}
+.tbl td{padding:10px 10px;border-bottom:1px solid var(--border);font-size:12px;vertical-align:middle}
+.tbl tr:last-child td{border-bottom:none}
+.tbl tr:hover td{background:rgba(255,255,255,0.025)}
+.tbl-total td{background:rgba(255,255,255,0.04)!important;font-weight:600}
+.mono{font-family:var(--mono);font-size:11px}
+.badge{display:inline-flex;align-items:center;font-size:10px;font-weight:500;padding:2px 8px;border-radius:20px;white-space:nowrap}
+.badge-up{background:rgba(224,92,53,0.15);color:var(--red2);border:1px solid rgba(224,92,53,0.3)}
+.badge-dn{background:rgba(56,176,122,0.15);color:var(--green2);border:1px solid rgba(56,176,122,0.3)}
+.badge-neu{background:rgba(122,128,153,0.15);color:var(--muted);border:1px solid rgba(122,128,153,0.25)}
+.badge-amber{background:rgba(240,168,50,0.15);color:var(--amber);border:1px solid rgba(240,168,50,0.3)}
+.cause{font-size:11px;color:var(--muted);margin-top:3px;line-height:1.5}
+
+.bar-row{margin-bottom:12px}
+.bar-lbl{display:flex;justify-content:space-between;margin-bottom:4px;font-size:11px}
+.bar-lbl span:first-child{color:var(--text);font-weight:500}
+.bar-lbl span:last-child{color:var(--muted);font-family:var(--mono);font-size:10px}
+.bar-track{height:5px;background:var(--bg3);border-radius:3px;overflow:hidden}
+.bar-fill{height:100%;border-radius:3px;transition:width 0.9s cubic-bezier(.4,0,.2,1)}
+.bf-crc{background:linear-gradient(90deg,var(--accent),#7B5EF8)}
+.bf-usd{background:linear-gradient(90deg,var(--usd),#E05C35)}
+
+.toggle-wrap{display:flex;gap:5px;flex-wrap:wrap}
+.toggle-btn{padding:4px 12px;border-radius:6px;font-size:11px;font-weight:500;border:1px solid var(--border2);cursor:pointer;transition:all 0.18s;background:transparent;color:var(--muted)}
+.toggle-btn.active{background:var(--accent);border-color:var(--accent);color:#fff}
+.toggle-btn:hover:not(.active){background:rgba(255,255,255,0.06);color:var(--text)}
+
+.bloque-nav{display:flex;gap:8px;margin-bottom:18px;flex-wrap:wrap}
+.bloque-btn{padding:6px 16px;border-radius:8px;font-size:12px;font-weight:500;border:1px solid var(--border2);cursor:pointer;background:transparent;color:var(--muted);transition:all 0.2s}
+.bloque-btn:hover{color:var(--text);background:rgba(255,255,255,0.06)}
+.bloque-btn.b-teal.active{background:var(--teal);border-color:var(--teal);color:#0F1117}
+.bloque-btn.b-purple.active{background:var(--purple);border-color:var(--purple);color:#fff}
+.bloque-btn.b-pink.active{background:var(--pink);border-color:var(--pink);color:#fff}
+
+.insight-box{background:var(--bg3);border:1px solid var(--border);border-radius:10px;padding:14px 16px;margin-bottom:10px}
+.insight-lbl{font-size:9px;font-weight:500;color:var(--muted2);text-transform:uppercase;letter-spacing:0.08em;margin-bottom:5px}
+.insight-val{font-size:20px;font-weight:600;font-family:var(--mono)}
+.insight-sub{font-size:11px;color:var(--muted);margin-top:3px}
+
+.exec-hero{background:linear-gradient(135deg,rgba(79,142,247,0.08) 0%,rgba(155,126,248,0.08) 50%,rgba(44,184,160,0.08) 100%);border:1px solid var(--border2);border-radius:16px;padding:28px 32px;margin-bottom:20px;position:relative;overflow:hidden}
+.exec-hero::before{content:'';position:absolute;top:-40px;right:-40px;width:200px;height:200px;background:radial-gradient(circle,rgba(79,142,247,0.06),transparent 70%);pointer-events:none}
+.exec-hero-title{font-size:13px;font-weight:600;color:var(--text);margin-bottom:4px;display:flex;align-items:center;gap:8px}
+.exec-hero-title::before{content:'▸';color:var(--accent);font-size:10px}
+.exec-hero-sub{font-size:12px;color:var(--muted);margin-bottom:20px}
+.exec-numbers{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:18px}
+.exec-num{text-align:center}
+.exec-num-val{font-size:28px;font-weight:700;font-family:var(--mono)}
+.exec-num-lbl{font-size:10px;color:var(--muted);margin-top:3px}
+.exec-insights{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.exec-insight{background:rgba(255,255,255,0.03);border:1px solid var(--border);border-radius:8px;padding:10px 14px}
+.exec-insight-icon{font-size:14px;margin-bottom:4px}
+.exec-insight-text{font-size:12px;color:var(--text);font-weight:500}
+.exec-insight-sub{font-size:11px;color:var(--muted);margin-top:2px}
+
+.alert-card{border-radius:10px;padding:14px 16px;margin-bottom:10px;display:flex;gap:12px;align-items:flex-start}
+.alert-critical{background:rgba(224,92,53,0.08);border:1px solid rgba(224,92,53,0.3)}
+.alert-warning{background:rgba(240,168,50,0.08);border:1px solid rgba(240,168,50,0.3)}
+.alert-icon{font-size:18px;flex-shrink:0;margin-top:1px}
+.alert-title{font-size:12px;font-weight:600;color:var(--text)}
+.alert-text{font-size:11px;color:var(--muted);margin-top:3px;line-height:1.5}
+.alert-tag{display:inline-block;margin-top:6px;font-size:9px;font-weight:600;padding:2px 8px;border-radius:20px;text-transform:uppercase;letter-spacing:0.04em}
+.tag-vencido{background:rgba(224,92,53,0.2);color:var(--red2)}
+.tag-pendiente{background:rgba(240,168,50,0.2);color:var(--amber)}
+
+.org-tree{display:flex;flex-direction:column;align-items:center;gap:0}
+.org-root{background:linear-gradient(135deg,var(--accent),#7B5EF8);color:#fff;padding:14px 24px;border-radius:10px;font-size:13px;font-weight:600;text-align:center;margin-bottom:8px}
+.org-root-sub{font-size:10px;font-weight:400;opacity:0.85;margin-top:3px}
+.org-line{width:1px;height:18px;background:var(--border2)}
+.org-children{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;width:100%;margin-top:8px}
+.org-card{background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:10px 12px;font-size:11px}
+.org-card-name{font-weight:500;color:var(--text);margin-bottom:3px}
+.org-card-cat{font-size:9px;color:var(--muted2);text-transform:uppercase;letter-spacing:0.05em}
+
+.cur-section{display:none}
+.cur-section.active{display:block}
+
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-track{background:var(--bg)}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:3px}
+
+.footer{text-align:center;padding:20px 32px;border-top:1px solid var(--border);font-size:10px;color:var(--muted2)}
+
+@media(max-width:900px){
+  .kpi-grid-4,.kpi-grid-3{grid-template-columns:repeat(2,1fr)}
+  .charts-row,.charts-row-equal{grid-template-columns:1fr}
+  .exec-numbers{grid-template-columns:1fr 1fr}
+  .exec-insights{grid-template-columns:1fr}
+  .org-children{grid-template-columns:repeat(2,1fr)}
+  .header,.nav,.page{padding-left:14px;padding-right:14px}
+}
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="header">
+  <div class="header-left">
+    <div class="logo">S</div>
+    <div>
+      <div class="header-title">Análisis Patrimonial Familiar · S.V.</div>
+      <div class="header-sub">Estructura societaria y activos del patrimonio familiar · Corte a junio 2026</div>
+    </div>
+  </div>
+  <div class="header-pills">
+    <span class="pill pill-module">Módulo Patrimonio</span>
+    <span class="pill pill-crc">₡ CRC</span>
+    <span class="pill pill-usd">$ USD</span>
+  </div>
+</div>
+
+<!-- NAV -->
+<div class="nav">
+  <button class="nav-tab active" onclick="showPage('resumen',this)">Resumen patrimonial</button>
+  <button class="nav-tab" onclick="showPage('estructura',this)">Estructura societaria</button>
+  <button class="nav-tab" onclick="showPage('activos',this)">Activos</button>
+  <button class="nav-tab" onclick="showPage('seguros',this)">Seguros y pólizas</button>
+  <button class="nav-tab" onclick="showPage('representaciones',this)">Representaciones · S. Vélez</button>
+</div>
+
+<!-- ══════════════════════════ PAGE 1 · RESUMEN ══════════════════════════ -->
+<div class="page active" id="page-resumen">
+
+  <div class="exec-hero">
+    <div class="exec-hero-title">Visión general del patrimonio familiar</div>
+    <div class="exec-hero-sub">Valor fiscal consolidado de activos bajo la estructura societaria de Maro Maquiladores (holding) · valores de mercado pendientes de definir en la mayoría de activos.</div>
+    <div class="exec-numbers">
+      <div class="exec-num">
+        <div class="exec-num-val" style="color:var(--accent)">₡1,248.7M</div>
+        <div class="exec-num-lbl">Patrimonio bruto CRC (valor fiscal)</div>
+      </div>
+      <div class="exec-num">
+        <div class="exec-num-val" style="color:var(--usd)">$487,190</div>
+        <div class="exec-num-lbl">Patrimonio bruto USD (inversiones)</div>
+      </div>
+      <div class="exec-num">
+        <div class="exec-num-val" style="color:var(--purple)">≈ ₡1,492.2M</div>
+        <div class="exec-num-lbl">Total consolidado (₡500/$1 referencial)</div>
+      </div>
+    </div>
+    <div class="exec-insights">
+      <div class="exec-insight">
+        <div class="exec-insight-text">11 sociedades bajo un solo holding</div>
+        <div class="exec-insight-sub">Maro Maquiladores S.A. · beneficiario final único: Santiago Vélez Debedout</div>
+      </div>
+      <div class="exec-insight">
+        <div class="exec-insight-text">Bienes inmuebles: 92.7% del patrimonio CRC</div>
+        <div class="exec-insight-sub">₡1,157.2M en 6 fincas · valor de mercado no definido</div>
+      </div>
+      <div class="exec-insight">
+        <div class="exec-insight-text">12 vehículos en flotilla</div>
+        <div class="exec-insight-sub">₡90.4M valor fiscal · concentrados en Gestión Turística S.A</div>
+      </div>
+      <div class="exec-insight">
+        <div class="exec-insight-text">Santiago Vélez: representación en 29 entidades</div>
+        <div class="exec-insight-sub">Solo 11 forman parte del patrimonio familiar consolidado · ver pestaña Representaciones</div>
+      </div>
+      <div class="exec-insight">
+        <div class="exec-insight-text">Valor de mercado pendiente de definir</div>
+        <div class="exec-insight-sub">Fincas y vehículos solo cuentan con valor fiscal registrado</div>
+      </div>
+      <div class="exec-insight">
+        <div class="exec-insight-text">Participación del holding actualizada a ₡1.03M</div>
+        <div class="exec-insight-sub">3-102-845461: ajuste de 6,000 a 3,000 acciones (antes ₡1.33M)</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="section-label">Composición del patrimonio bruto · valor fiscal</div>
+  <div class="charts-row">
+    <div class="card">
+      <div class="card-title"><div class="card-title-bar">Patrimonio por tipo de activo · CRC</div></div>
+      <div class="chart-wrap" style="height:260px">
+        <canvas id="donutActivos" role="img" aria-label="Composición de activos">Fincas 92.7%, Vehículos 7.2%, Acciones 0.08%.</canvas>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title"><div class="card-title-bar">Patrimonio por sociedad tenedora</div></div>
+      <div class="chart-wrap" style="height:260px">
+        <canvas id="barSociedad" role="img" aria-label="Patrimonio por sociedad">Por sociedad.</canvas>
+      </div>
+    </div>
+  </div>
+
+  <div class="kpi-grid kpi-grid-4">
+    <div class="kpi kpi-clickable" onclick="goToActivos('sec-fincas')" title="Ver desglose de fincas"><span class="kpi-currency crc">CRC</span>
+      <div class="kpi-label">Bienes inmuebles (6 fincas)</div>
+      <div class="kpi-value" style="color:var(--accent)">₡1,157.2M</div>
+      <div class="kpi-sub">92.7% del patrimonio CRC</div>
+    </div>
+    <div class="kpi kpi-clickable" onclick="goToActivos('sec-vehiculos')" title="Ver desglose de vehículos"><span class="kpi-currency crc">CRC</span>
+      <div class="kpi-label">Vehículos (12 unidades)</div>
+      <div class="kpi-value" style="color:var(--teal)">₡90.4M</div>
+      <div class="kpi-sub">7.2% del patrimonio CRC</div>
+    </div>
+    <div class="kpi kpi-clickable" onclick="goToActivos('sec-acciones')" title="Ver desglose de acciones e inversiones"><span class="kpi-currency crc">CRC</span>
+      <div class="kpi-label">Acciones holding (nominal)</div>
+      <div class="kpi-value" style="color:var(--purple)">₡1.03M</div>
+      <div class="kpi-sub">0.08% · participaciones intra-grupo</div>
+    </div>
+    <div class="kpi kpi-clickable" onclick="goToActivos('sec-acciones')" title="Ver desglose de acciones e inversiones"><span class="kpi-currency usd">USD</span>
+      <div class="kpi-label">Inversiones en acciones</div>
+      <div class="kpi-value" style="color:var(--usd)">$487,190</div>
+      <div class="kpi-sub">Aguas Termales del Irazú S.A · Constructora Alfa + ADN Inmobiliaria</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><div class="card-title-bar">Peso relativo por sociedad tenedora de activos</div></div>
+    <div id="bars-sociedad"></div>
+  </div>
+
+</div>
+
+<!-- ══════════════════════════ PAGE 2 · ESTRUCTURA SOCIETARIA ══════════════════════ -->
+<div class="page" id="page-estructura">
+
+  <div class="section-label">Organigrama societario</div>
+  <div class="card">
+    <div class="card-title"><div class="card-title-bar">Holding único · Maro Maquiladores S.A</div></div>
+    <div class="org-tree">
+      <div class="org-root">Maro Maquiladores S.A · 3-101-308222
+        <div class="org-root-sub">Accionista principal y beneficiario final: Santiago Vélez Debedout</div>
+      </div>
+      <div class="org-line"></div>
+      <div class="org-children">
+        <div class="org-card"><div class="org-card-name">Bodegas Chirripó S.A</div><div class="org-card-cat">Operativa</div></div>
+        <div class="org-card"><div class="org-card-name">Gestión Turística S.A</div><div class="org-card-cat">Operativa</div></div>
+        <div class="org-card"><div class="org-card-name">Ketty Properties S.A</div><div class="org-card-cat">Patrimonial · inmueble</div></div>
+        <div class="org-card"><div class="org-card-name">Finca El Cielo S.A</div><div class="org-card-cat">Patrimonial · inmueble</div></div>
+        <div class="org-card"><div class="org-card-name">3-101-770100 S.A</div><div class="org-card-cat">Patrimonial · inmueble</div></div>
+        <div class="org-card"><div class="org-card-name">Inversiones Malibú del Este S.A</div><div class="org-card-cat">Patrimonial · inmueble</div></div>
+        <div class="org-card"><div class="org-card-name">Treinta y Ocho Nueve S.A</div><div class="org-card-cat">Patrimonial · inmueble (2 fincas)</div></div>
+        <div class="org-card"><div class="org-card-name">3-101-884973 S.A</div><div class="org-card-cat">Patrimonial · bienes muebles</div></div>
+        <div class="org-card"><div class="org-card-name">Aguas Termales del Irazú S.A</div><div class="org-card-cat">Patrimonial · inversiones</div></div>
+        <div class="org-card"><div class="org-card-name">3-102-864448 SRL</div><div class="org-card-cat">Inactiva</div></div>
+        <div class="org-card"><div class="org-card-name">3-102-845461</div><div class="org-card-cat">Participación accionaria (₡300,000)</div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="kpi-grid kpi-grid-4">
+    <div class="kpi"><div class="kpi-label">Holding</div><div class="kpi-value" style="color:var(--accent)">1</div><div class="kpi-sub">Maro Maquiladores S.A</div></div>
+    <div class="kpi"><div class="kpi-label">Operativas</div><div class="kpi-value" style="color:var(--teal)">2</div><div class="kpi-sub">Bodegas Chirripó · Gestión Turística</div></div>
+    <div class="kpi"><div class="kpi-label">Patrimoniales</div><div class="kpi-value" style="color:var(--purple)">7</div><div class="kpi-sub">Inmuebles (5) · muebles (1) · inversiones (1)</div></div>
+    <div class="kpi"><div class="kpi-label">Inactivas</div><div class="kpi-value" style="color:var(--muted)">1</div><div class="kpi-sub">3-102-864448 SRL</div></div>
+  </div>
+
+  <div class="section-label">Detalle de participaciones del holding</div>
+  <div class="card">
+    <table class="tbl">
+      <thead><tr><th>Sociedad participada</th><th class="r">Total acciones</th><th class="r">Valor nominal</th><th class="r">Monto de las acciones</th><th class="r">% participación</th></tr></thead>
+      <tbody>
+        <tr><td>Bodegas Chirripó S.A</td><td class="r mono">120,000</td><td class="r mono">₡1</td><td class="r mono">₡120,000</td><td class="r">100%</td></tr>
+        <tr><td>Gestión Turística S.A</td><td class="r mono">12,000</td><td class="r mono">₡1</td><td class="r mono">₡12,000</td><td class="r">100%</td></tr>
+        <tr><td>3-102-864448 SRL</td><td class="r mono">12</td><td class="r mono">₡10,000</td><td class="r mono">₡120,000</td><td class="r">100%</td></tr>
+        <tr><td>Aguas Termales del Irazú S.A</td><td class="r mono">100,000</td><td class="r mono">₡1</td><td class="r mono">₡100,000</td><td class="r">100%</td></tr>
+        <tr><td>3-101-884973 S.A</td><td class="r mono">120</td><td class="r mono">₡1,000</td><td class="r mono">₡120,000</td><td class="r">100%</td></tr>
+        <tr><td>3-101-770100 S.A</td><td class="r mono">120,000</td><td class="r mono">₡1</td><td class="r mono">₡120,000</td><td class="r">100%</td></tr>
+        <tr><td>Ketty Properties S.A</td><td class="r mono">12,000</td><td class="r mono">₡1</td><td class="r mono">₡12,000</td><td class="r">100%</td></tr>
+        <tr><td>Inversiones Malibú del Este S.A</td><td class="r mono">100</td><td class="r mono">₡1,000</td><td class="r mono">₡100,000</td><td class="r">100%</td></tr>
+        <tr><td>Finca El Cielo S.A</td><td class="r mono">12,000</td><td class="r mono">₡1</td><td class="r mono">₡12,000</td><td class="r">100%</td></tr>
+        <tr><td>Treinta y Ocho Nueve S.A</td><td class="r mono">12,000</td><td class="r mono">₡1</td><td class="r mono">₡12,000</td><td class="r">100%</td></tr>
+        <tr><td>3-102-845461</td><td class="r mono">3,000</td><td class="r mono">₡100</td><td class="r mono">₡300,000</td><td class="r">—</td></tr>
+        <tr class="tbl-total"><td>Total participaciones del holding</td><td class="r"></td><td class="r"></td><td class="r mono">₡1,028,000</td><td class="r"></td></tr>
+      </tbody>
+    </table>
+    <div style="margin-top:14px;padding:10px 14px;background:var(--bg3);border-radius:8px;font-size:11px;color:var(--muted)">
+      Estos montos corresponden al valor nominal contable de las acciones, no al valor de mercado de los activos subyacentes que cada sociedad posee.
+    </div>
+  </div>
+
+</div>
+
+<!-- ══════════════════════════ PAGE 3 · ACTIVOS ══════════════════════ -->
+<div class="page" id="page-activos">
+
+  <div class="section-label" id="sec-fincas">Bienes inmuebles · 6 fincas registradas</div>
+  <div class="card">
+    <div class="card-title">
+      <div class="card-title-bar">Detalle de fincas por sociedad</div>
+      <span class="pill pill-crc">Valor fiscal · mercado por definir</span>
+    </div>
+    <table class="tbl">
+      <thead><tr><th>Sociedad</th><th>Ubicación</th><th class="r"># Finca</th><th class="r">Valor fiscal CRC</th><th>Gravámenes</th></tr></thead>
+      <tbody>
+        <tr><td>Ketty Properties S.A</td><td>San Rafael, Escazú</td><td class="r mono">574764</td><td class="r mono">₡450,496,932</td><td><span class="badge badge-dn">Sin gravamen</span></td></tr>
+        <tr><td>Finca El Cielo S.A</td><td>Atenas, Alajuela</td><td class="r mono">564561</td><td class="r mono">₡202,751,000</td><td><span class="badge badge-amber">Servidumbre trasladada</span></td></tr>
+        <tr><td>3-101-770100 (Calle Carchita)</td><td>San Rafael, Escazú</td><td class="r mono">110073</td><td class="r mono">₡12,815,000</td><td><span class="badge badge-dn">Sin gravamen</span></td></tr>
+        <tr><td>Inversiones Malibú del Este S.A</td><td>Garabito, Puntarenas</td><td class="r mono">125001</td><td class="r mono">₡172,612,958</td><td><span class="badge badge-amber">Reservas, restricciones y servidumbre</span></td></tr>
+        <tr><td>Treinta y Ocho Nueve S.A</td><td>San Rafael, Escazú</td><td class="r mono">460107</td><td class="r mono">₡231,749,700</td><td><span class="badge badge-dn">Sin gravamen</span></td></tr>
+        <tr><td>Treinta y Ocho Nueve S.A</td><td>San Rafael, Escazú</td><td class="r mono">189047</td><td class="r mono">₡86,776,800</td><td><span class="badge badge-dn">Sin gravamen</span></td></tr>
+        <tr class="tbl-total"><td>Total fincas</td><td></td><td class="r">6</td><td class="r mono">₡1,157,202,390</td><td></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="section-label" id="sec-vehiculos">Vehículos · 12 unidades en flotilla</div>
+  <div class="charts-row">
+    <div class="card" style="margin-bottom:0">
+      <div class="card-title"><div class="card-title-bar">Valor fiscal por vehículo</div></div>
+      <div class="chart-wrap" style="height:320px">
+        <canvas id="barVehiculos" role="img" aria-label="Valor por vehículo">Valor por vehículo.</canvas>
+      </div>
+    </div>
+    <div class="card" style="margin-bottom:0">
+      <div class="card-title"><div class="card-title-bar">Distribución por sociedad tenedora</div></div>
+      <div class="chart-wrap" style="height:320px">
+        <canvas id="pieVehiculosSoc" role="img" aria-label="Vehículos por sociedad">Gestión Turística 74.1%, 3-101-884973 25.9%.</canvas>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><div class="card-title-bar">Detalle completo de vehículos</div></div>
+    <table class="tbl">
+      <thead><tr><th>Sociedad</th><th>Placa</th><th>Modelo</th><th class="r">Valor fiscal CRC</th></tr></thead>
+      <tbody id="tbody-vehiculos"></tbody>
+    </table>
+  </div>
+
+  <div class="section-label" id="sec-acciones">Acciones e inversiones</div>
+  <div class="charts-row-equal">
+    <div class="card" style="margin-bottom:0">
+      <div class="card-title"><div class="card-title-bar">Participaciones del holding (CRC)</div></div>
+      <div style="padding:10px 16px;background:var(--bg3);border-radius:8px;margin-bottom:10px">
+        <div class="insight-lbl">Total valor nominal</div>
+        <div class="insight-val" style="color:var(--purple)">₡1,028,000</div>
+        <div class="insight-sub">11 sociedades participadas · ver detalle en Estructura societaria</div>
+      </div>
+    </div>
+    <div class="card" style="margin-bottom:0">
+      <div class="card-title"><div class="card-title-bar">Inversiones de Aguas Termales del Irazú S.A</div></div>
+      <table class="tbl">
+        <thead><tr><th>Sociedad invertida</th><th class="r">Acciones</th><th class="r">Monto USD</th></tr></thead>
+        <tbody>
+          <tr><td>Constructora Alfa S.A</td><td class="r mono">458,370</td><td class="r mono" style="color:var(--usd)">$458,370</td></tr>
+          <tr><td>ADN Inmobiliaria S.A</td><td class="r mono">28,820</td><td class="r mono" style="color:var(--usd)">$28,820</td></tr>
+          <tr class="tbl-total"><td>Total</td><td class="r"></td><td class="r mono">$487,190</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
+
+<!-- ══════════════════════════ PAGE 4 · SEGUROS Y PÓLIZAS ══════════════════════ -->
+<div class="page" id="page-seguros">
+
+  <div class="kpi-grid kpi-grid-3">
+    <div class="kpi"><div class="kpi-label">Pólizas activas registradas</div><div class="kpi-value" style="color:var(--accent)">18</div><div class="kpi-sub">Automóviles, hogar, responsabilidad civil y vida</div></div>
+    <div class="kpi"><div class="kpi-label">Aseguradoras</div><div class="kpi-value" style="color:var(--teal)">5</div><div class="kpi-sub">INS, ASSA, QUALITAS, LAFISE, SURA</div></div>
+    <div class="kpi"><div class="kpi-label">Pólizas al día</div><div class="kpi-value" style="color:var(--green2)">18</div><div class="kpi-sub">Todas las pólizas registradas están pagadas</div></div>
+  </div>
+
+  <div class="section-label">Pólizas de automóviles</div>
+  <div class="card">
+    <table class="tbl">
+      <thead><tr><th>Asegurado</th><th>Aseguradora</th><th>Placa</th><th>Vigencia</th><th>Pago</th><th class="r">Prima (IVA incl.)</th><th>Estado</th></tr></thead>
+      <tbody>
+        <tr><td>Gestión Turística S.A</td><td>INS</td><td class="mono">54407</td><td style="font-size:11px">19/11/2025–19/05/2026</td><td>Semestral</td><td class="r mono">₡85,122</td><td><span class="badge badge-dn">Pagada</span></td></tr>
+        <tr><td>Gestión Turística S.A</td><td>INS</td><td class="mono">13494</td><td style="font-size:11px">11/01/2026–11/07/2026</td><td>Semestral</td><td class="r mono">₡93,635</td><td><span class="badge badge-dn">Pagada</span></td></tr>
+        <tr><td>Gestión Turística S.A</td><td>INS</td><td class="mono">733071</td><td style="font-size:11px">11/11/2025–11/05/2026</td><td>Semestral</td><td class="r mono">₡119,906</td><td><span class="badge badge-dn">Pagada</span></td></tr>
+        <tr><td>Gestión Turística S.A</td><td>ASSA</td><td class="mono">MVG 333</td><td style="font-size:11px">11/12/2025–11/06/2026</td><td>Semestral</td><td class="r mono">₡396,572</td><td><span class="badge badge-dn">Pagada</span></td></tr>
+        <tr><td>Gestión Turística S.A</td><td>QUALITAS</td><td class="mono">CL 256373</td><td style="font-size:11px">21/11/2025–21/05/2026</td><td>Semestral</td><td class="r mono">₡276,042</td><td><span class="badge badge-dn">Pagada</span></td></tr>
+        <tr><td>Gestión Turística S.A</td><td>QUALITAS</td><td class="mono">912012</td><td style="font-size:11px">20/03/2026–20/09/2026</td><td>Semestral</td><td class="r mono">₡227,273</td><td><span class="badge badge-dn">Pagada</span></td></tr>
+        <tr><td>Gestión Turística S.A</td><td>LAFISE</td><td class="mono">600506</td><td style="font-size:11px">23/02/2026–23/08/2026</td><td>Semestral</td><td class="r mono">₡89,735</td><td><span class="badge badge-dn">Pagada</span></td></tr>
+        <tr><td>Santiago Vélez Debedout</td><td>INS</td><td class="mono">166522 / RMJ 922</td><td style="font-size:11px">12/02/2026–12/08/2026</td><td>Semestral</td><td class="r mono">₡834,119</td><td><span class="badge badge-dn">Pagada</span></td></tr>
+        <tr><td>Santiago Vélez Debedout</td><td>INS</td><td class="mono">Licencia</td><td style="font-size:11px">25/11/2025–25/11/2026</td><td>Anual</td><td class="r mono">₡69,872</td><td><span class="badge badge-dn">Pagada</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="section-label">Pólizas de hogar y responsabilidad civil</div>
+  <div class="card">
+    <table class="tbl">
+      <thead><tr><th>Asegurado</th><th>Aseguradora</th><th>Línea</th><th>Vigencia</th><th class="r">Prima</th><th>Valor asegurado</th><th>Estado</th></tr></thead>
+      <tbody>
+        <tr><td>Ketty Properties S.A</td><td>ASSA</td><td>Incendio Hogar</td><td style="font-size:11px">17/01/2026–17/07/2026</td><td class="r mono">₡536,483</td><td style="font-size:11px">Edificio ₡450.9M / Mobiliario ₡20.9M / Piscina ₡30.6M</td><td><span class="badge badge-dn">Pagada</span></td></tr>
+        <tr><td>Treinta y Ocho Nueve S.A</td><td>INS</td><td>Incendio Hogar Comprensivo</td><td style="font-size:11px">20/05/2025–20/05/2026</td><td class="r mono">₡707,947</td><td style="font-size:11px">Residencia ₡240M / Mobiliario ₡30M</td><td><span class="badge badge-dn">Pagada</span></td></tr>
+        <tr><td>Inversiones Malibú del Este</td><td>INS</td><td>Incendio Hogar Comprensivo</td><td style="font-size:11px">18/06/2025–18/06/2026</td><td class="r mono">$984.44</td><td style="font-size:11px">Residencia $280,000 / Mobiliario $30,000</td><td><span class="badge badge-dn">Pagada</span></td></tr>
+        <tr><td>Finca El Cielo S.A</td><td>INS</td><td>Incendio Hogar Comprensivo</td><td style="font-size:11px">17/01/2026–17/07/2026</td><td class="r mono">₡267,102</td><td style="font-size:11px">Edificio ₡189.5M / Mobiliario ₡10.4M</td><td><span class="badge badge-dn">Pagada</span></td></tr>
+        <tr><td>Bodegas Chirripó S.A</td><td>INS</td><td>Responsabilidad Civil</td><td style="font-size:11px">02/09/2025–02/09/2026</td><td class="r mono">$94.37</td><td style="font-size:11px">$50,000</td><td><span class="badge badge-dn">Pagada</span></td></tr>
+        <tr><td>Bodegas Chirripó S.A</td><td>INS</td><td>Riesgos del Trabajo</td><td style="font-size:11px">30/04/2026–30/10/2026</td><td class="r mono">₡67,056</td><td style="font-size:11px">₡5,280,000</td><td><span class="badge badge-dn">Pagada</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="section-label">Seguro de vida</div>
+  <div class="card">
+    <table class="tbl">
+      <thead><tr><th>Asegurado</th><th>Tomador</th><th>Aseguradora</th><th>Cobertura</th><th>Vigencia</th><th class="r">Valor asegurado</th><th>Beneficiario</th></tr></thead>
+      <tbody>
+        <tr><td>Santiago Vélez Debedout</td><td>Crystal S.A.S</td><td>SURA</td><td>Vida Integral</td><td style="font-size:11px">28/02/2026–28/02/2027</td><td class="r mono">₡3,000,000,000</td><td>Valery Echavarría Zuluaga</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+</div>
+
+<!-- ══════════════════════════ PAGE 5 · REPRESENTACIONES · SANTIAGO VÉLEZ ══════════════════════ -->
+<div class="page" id="page-representaciones">
+
+  <div class="section-label">Representación societaria de Santiago Vélez Debedout</div>
+  <div class="kpi-grid kpi-grid-4">
+    <div class="kpi"><div class="kpi-label">Total de entidades</div><div class="kpi-value" style="color:var(--accent)">29</div><div class="kpi-sub">Sociedades, SRL, fundaciones y asociaciones</div></div>
+    <div class="kpi"><div class="kpi-label">Presidente</div><div class="kpi-value" style="color:var(--purple)">15</div><div class="kpi-sub">Cargo más frecuente</div></div>
+    <div class="kpi"><div class="kpi-label">Gerente</div><div class="kpi-value" style="color:var(--teal)">5</div><div class="kpi-sub">Principalmente SRL</div></div>
+    <div class="kpi"><div class="kpi-label">Secretario / otros</div><div class="kpi-value" style="color:var(--amber)">9</div><div class="kpi-sub">Secretario (3) · Director (2) · Fiscal, Tesorero, Vicepresidente, Vocal (1 c/u)</div></div>
+  </div>
+
+  <div class="charts-row-equal">
+    <div class="card" style="margin-bottom:0">
+      <div class="card-title"><div class="card-title-bar">Distribución de cargos</div></div>
+      <div class="chart-wrap" style="height:240px">
+        <canvas id="pieCargos" role="img" aria-label="Distribución de cargos de Santiago Vélez">Presidente 15, Gerente 5, Secretario 3, Director 2, Fiscal 1, Tesorero 1, Vicepresidente 1, Vocal 1.</canvas>
+      </div>
+    </div>
+    <div class="card" style="margin-bottom:0">
+      <div class="card-title"><div class="card-title-bar">Dentro vs. fuera del patrimonio familiar consolidado</div></div>
+      <div class="chart-wrap" style="height:240px">
+        <canvas id="pieDentroFuera" role="img" aria-label="Entidades dentro y fuera del patrimonio">11 dentro del holding, 18 fuera.</canvas>
+      </div>
+    </div>
+  </div>
+
+  <div class="section-label">Detalle de entidades dentro del patrimonio familiar (holding)</div>
+  <div class="card">
+    <table class="tbl">
+      <thead><tr><th>Entidad</th><th>Cédula jurídica</th><th>Cargo</th><th>Inicio</th></tr></thead>
+      <tbody>
+        <tr><td>Maro Maquiladores S.A.</td><td class="mono">3-101-308222</td><td><span class="badge badge-neu">Presidente</span></td><td>03/01/2003</td></tr>
+        <tr><td>Bodegas Chirripó S.A.</td><td class="mono">3-101-810129</td><td><span class="badge badge-neu">Presidente</span></td><td>03/08/2021</td></tr>
+        <tr><td>Ketty Properties S.A.</td><td class="mono">3-101-303781</td><td><span class="badge badge-neu">Presidente</span></td><td>10/01/2001</td></tr>
+        <tr><td>Finca El Cielo S.A.</td><td class="mono">3-101-345079</td><td><span class="badge badge-neu">Presidente</span></td><td>26/04/2003</td></tr>
+        <tr><td>3-101-770100 S.A.</td><td class="mono">3-101-770100</td><td><span class="badge badge-neu">Presidente</span></td><td>13/08/2019</td></tr>
+        <tr><td>Inversiones Malibú del Este S.A.</td><td class="mono">3-101-268527</td><td><span class="badge badge-neu">Presidente</span></td><td>31/10/2017</td></tr>
+        <tr><td>Treinta y Ocho Nueve S.A.</td><td class="mono">3-101-162966</td><td><span class="badge badge-neu">Presidente</span></td><td>11/07/2023</td></tr>
+        <tr><td>Aguas Termales del Irazú S.A.</td><td class="mono">3-101-496616</td><td><span class="badge badge-neu">Presidente</span></td><td>07/09/2007</td></tr>
+        <tr><td>3-101-884973 S.A.</td><td class="mono">3-101-884973</td><td><span class="badge badge-dn">Presidente</span></td><td>30/11/2025</td></tr>
+        <tr><td>3-102-864448 SRL</td><td class="mono">3-102-864448</td><td><span class="badge badge-amber">Gerente</span></td><td>10/05/2022</td></tr>
+        <tr><td>3-102-845461 SRL</td><td class="mono">3-102-845461</td><td><span class="badge badge-amber">Gerente</span></td><td>25/05/2022</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="section-label">Otras entidades donde ejerce representación (fuera del patrimonio familiar)</div>
+  <div class="card">
+    <table class="tbl">
+      <thead><tr><th>Entidad</th><th>Tipo</th><th>Cargo</th><th>Inicio</th><th>Observación</th></tr></thead>
+      <tbody>
+        <tr><td>Fundación Desarrollo y Ambiente Verde</td><td>Fundación</td><td><span class="badge badge-neu">Director / Presidente</span></td><td>06/01/2023</td><td>—</td></tr>
+        <tr><td>Moritz Beola S.A.</td><td>S.A.</td><td><span class="badge badge-neu">Fiscal</span></td><td>07/09/2019</td><td>—</td></tr>
+        <tr><td>Garantiplus Costa Rica SRL</td><td>SRL</td><td><span class="badge badge-amber">Gerente</span></td><td>29/05/2023</td><td>Futura venta</td></tr>
+        <tr><td>3-102-852072 SRL</td><td>SRL</td><td><span class="badge badge-amber">Gerente</span></td><td>05/12/2022</td><td>—</td></tr>
+        <tr><td>Calcesa SRL</td><td>SRL</td><td><span class="badge badge-amber">Gerente</span></td><td>27/04/2014</td><td>—</td></tr>
+        <tr><td>Asociación Empresarios Colombianos en Costa Rica</td><td>Asociación</td><td><span class="badge badge-neu">Presidente</span></td><td>29/05/2024</td><td>Vence 15/05/2026</td></tr>
+        <tr><td>Finca Laderas del Río Grande de Atenas S.A.</td><td>S.A.</td><td><span class="badge badge-neu">Presidente</span></td><td>11/07/2023</td><td>—</td></tr>
+        <tr><td>Millroad Enterprises Ltd S.A.</td><td>S.A.</td><td><span class="badge badge-neu">Presidente</span></td><td>11/07/2023</td><td>Traspaso a Panamá</td></tr>
+        <tr><td>Treinta y Ocho Tres S.A.</td><td>S.A.</td><td><span class="badge badge-neu">Presidente</span></td><td>11/07/2023</td><td>—</td></tr>
+        <tr><td>ADN Inmobiliaria S.A.</td><td>S.A.</td><td><span class="badge badge-neu">Presidente</span></td><td>08/08/2018</td><td>Receptora de inversión de Aguas Termales</td></tr>
+        <tr><td>C & J C Internacional S.A.</td><td>S.A.</td><td><span class="badge badge-neu">Presidente</span></td><td>30/09/2013</td><td>—</td></tr>
+        <tr><td>3-101-951801 S.A.</td><td>S.A.</td><td><span class="badge badge-dn">Secretario</span></td><td>15/12/2025</td><td>—</td></tr>
+        <tr><td>Boca Caño Jardín S.A.</td><td>S.A.</td><td><span class="badge badge-dn">Secretario</span></td><td>29/01/2025</td><td>—</td></tr>
+        <tr><td>Constructora Alfa S.A.</td><td>S.A.</td><td><span class="badge badge-dn">Secretario</span></td><td>04/10/2024</td><td>Receptora de inversión de Aguas Termales</td></tr>
+        <tr><td>Asociación Promotora para el Progreso Socioeconómico...</td><td>Asociación</td><td><span class="badge badge-amber">Tesorero</span></td><td>09/02/2020</td><td>Venció 15/08/2022</td></tr>
+        <tr><td>Desarrollos Constructivos CRC S.A.</td><td>S.A.</td><td><span class="badge badge-amber">Vicepresidente</span></td><td>11/08/2010</td><td>—</td></tr>
+        <tr><td>Unión Costarricense de Cámaras y Asoc. del Sector Empresarial Privado</td><td>Asociación</td><td><span class="badge badge-amber">Vocal</span></td><td>05/01/2024</td><td>Vence 30/04/2026</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+</div>
+
+<div class="footer">Análisis patrimonial generado a partir del archivo "RESUMEN GENERAL" · Corte: 17 de junio de 2026 · Módulo complementario al dashboard de proyección de gastos</div>
+
+<script>
+function showPage(id, el){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('page-'+id).classList.add('active');
+  el.classList.add('active');
+}
+
+function goToActivos(anchorId){
+  const btn = document.querySelector('.nav-tab[onclick*="\'activos\'"]');
+  showPage('activos', btn);
+  setTimeout(()=>{
+    const target = document.getElementById(anchorId);
+    if(target){
+      target.scrollIntoView({behavior:'smooth', block:'start'});
+      target.classList.add('kpi-highlight');
+      setTimeout(()=>target.classList.remove('kpi-highlight'), 1400);
+    }
+  }, 60);
+}
+
+const COLORS = {accent:'#4F8EF7', accent2:'#E05C35', green2:'#5FCC99', amber:'#F0A832', teal:'#2CB8A0', purple:'#9B7EF8', pink:'#E05C8A', muted:'#7A8099'};
+Chart.defaults.color = '#7A8099';
+Chart.defaults.font.family = "'Inter',system-ui,-apple-system,sans-serif";
+Chart.defaults.font.size = 11;
+
+// Donut: patrimonio por tipo de activo (CRC)
+new Chart(document.getElementById('donutActivos'), {
+  type:'doughnut',
+  data:{labels:['Fincas','Vehículos','Acciones holding'],
+    datasets:[{data:[1157202390,90420000,1028000], backgroundColor:[COLORS.accent,COLORS.teal,COLORS.purple], borderWidth:0}]},
+  options:{plugins:{legend:{position:'bottom',labels:{boxWidth:8,padding:14}}},cutout:'62%'}
+});
+
+// Bar: patrimonio por sociedad tenedora
+const sociedadData = [
+  ['Ketty Properties', 450496932],
+  ['Treinta y Ocho Nueve (2 fincas)', 318526500],
+  ['Finca El Cielo', 202751000],
+  ['Inv. Malibú del Este', 172612958],
+  ['Gestión Turística (veh.)', 67000000],
+  ['3-101-884973 (veh.)', 23420000],
+  ['3-101-770100', 12815000],
+];
+new Chart(document.getElementById('barSociedad'), {
+  type:'bar',
+  data:{labels:sociedadData.map(d=>d[0]), datasets:[{data:sociedadData.map(d=>d[1]), backgroundColor:COLORS.accent, borderRadius:4}]},
+  options:{indexAxis:'y', plugins:{legend:{display:false}}, scales:{x:{grid:{color:'rgba(255,255,255,0.05)'}},y:{grid:{display:false}}}}
+});
+
+// Peso relativo bars (custom HTML)
+const totalPatrimonio = 1248650390;
+const barsHtml = sociedadData.map(d=>{
+  const pct = (d[1]/totalPatrimonio*100).toFixed(1);
+  return `<div class="bar-row"><div class="bar-lbl"><span>${d[0]}</span><span>₡${d[1].toLocaleString('es-CR')} · ${pct}%</span></div><div class="bar-track"><div class="bar-fill bf-crc" style="width:${pct}%"></div></div></div>`;
+}).join('');
+document.getElementById('bars-sociedad').innerHTML = barsHtml;
+
+// Vehículos
+const vehiculos = [
+  ['Gestión Turística S.A','13494','Land Rover',220000],
+  ['Gestión Turística S.A','4713','Land Rover',220000],
+  ['Gestión Turística S.A','54407','Range Rover',220000],
+  ['Gestión Turística S.A','166522','BMW 850i',1770000],
+  ['Gestión Turística S.A','MOT 267263','Can-Am DS 250',420000],
+  ['Gestión Turística S.A','MVG333','Land Rover Defender 110',25080000],
+  ['Gestión Turística S.A','600506','Suzuki Grand Vitara',3260000],
+  ['Gestión Turística S.A','RMJ922','Land Rover Discovery 4 HSE',19390000],
+  ['Gestión Turística S.A','733071','Mercedes Benz 300D',1230000],
+  ['Gestión Turística S.A','912012','Land Rover Discovery 4 HSE',15190000],
+  ['3-101-884973 S.A','CL 256373','Land Rover Defender 110 TD4',11050000],
+  ['3-101-884973 S.A','VE 002576','Can-Am Maverick Sport Max',12370000],
+];
+document.getElementById('tbody-vehiculos').innerHTML = vehiculos.map(v=>
+  `<tr><td>${v[0]}</td><td class="mono">${v[1]}</td><td>${v[2]}</td><td class="r mono">₡${v[3].toLocaleString('es-CR')}</td></tr>`
+).join('') + `<tr class="tbl-total"><td>Total</td><td></td><td></td><td class="r mono">₡${vehiculos.reduce((a,v)=>a+v[3],0).toLocaleString('es-CR')}</td></tr>`;
+
+new Chart(document.getElementById('barVehiculos'), {
+  type:'bar',
+  data:{labels:vehiculos.map(v=>v[2]+' ('+v[1]+')'), datasets:[{data:vehiculos.map(v=>v[3]), backgroundColor:COLORS.teal, borderRadius:4}]},
+  options:{indexAxis:'y', plugins:{legend:{display:false}}, scales:{x:{grid:{color:'rgba(255,255,255,0.05)'}},y:{grid:{display:false},ticks:{font:{size:10}}}}}
+});
+
+new Chart(document.getElementById('pieVehiculosSoc'), {
+  type:'pie',
+  data:{labels:['Gestión Turística S.A','3-101-884973 S.A'],
+    datasets:[{data:[67000000,23420000], backgroundColor:[COLORS.accent,COLORS.purple], borderWidth:0}]},
+  options:{plugins:{legend:{position:'bottom',labels:{boxWidth:8,padding:14}}}}
+});
+
+// Representaciones de Santiago Vélez: distribución de cargos
+new Chart(document.getElementById('pieCargos'), {
+  type:'doughnut',
+  data:{labels:['Presidente','Gerente','Secretario','Director','Fiscal','Tesorero','Vicepresidente','Vocal'],
+    datasets:[{data:[15,5,3,2,1,1,1,1], backgroundColor:[COLORS.accent,COLORS.teal,COLORS.purple,COLORS.amber,COLORS.pink,COLORS.green2,COLORS.accent2,COLORS.muted], borderWidth:0}]},
+  options:{plugins:{legend:{position:'bottom',labels:{boxWidth:8,padding:10,font:{size:10}}}},cutout:'58%'}
+});
+
+// Entidades dentro vs fuera del patrimonio familiar
+new Chart(document.getElementById('pieDentroFuera'), {
+  type:'doughnut',
+  data:{labels:['Dentro del holding (11)','Fuera del holding (18)'],
+    datasets:[{data:[11,18], backgroundColor:[COLORS.accent,COLORS.muted], borderWidth:0}]},
+  options:{plugins:{legend:{position:'bottom',labels:{boxWidth:8,padding:14}}},cutout:'58%'}
+});
+</script>
+
+</body>
+</html>
